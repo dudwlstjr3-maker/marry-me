@@ -1388,12 +1388,12 @@ test('home view gathers the next payment, this week and guides without adding a 
  await expect(home.locator('.home-pay .home-what')).toContainText('드레스 잔금');await expect(home.locator('.home-done')).toHaveCount(0);
  // Late tasks are named as such; tapping one opens it in 진행 순서 and closes the home view.
  await expect(home.locator('#homeWeekH')).toContainText('놓친 일과 이번 주 할 일');
- await home.locator('.home-list [data-act="cal-go"]').first().click();
+ await home.locator('[aria-labelledby="homeWeekH"] .home-list [data-act="cal-go"]').first().click();
  await expect(app.locator('#panel-home')).toBeHidden();await expect(app.locator('#tab-timeline')).toHaveAttribute('aria-selected','true');
  await expect(app.locator('#panel-timeline .task.is-open')).toHaveCount(1);
  // Guides keep their own names and open their tabs.
  await app.locator('[data-act="home-open"]').click();
- await expect(home.locator('.home-go').filter({hasText:'신혼여행'})).toHaveCount(1);await expect(home.locator('.home-go').filter({hasText:'알아둘 것'})).toHaveCount(1);
+ await expect(home.locator('.home-go[data-act="home-tab"]').filter({hasText:'신혼여행'})).toHaveCount(1);await expect(home.locator('.home-go[data-act="home-tab"]').filter({hasText:'알아둘 것'})).toHaveCount(1);
  await home.locator('[data-act="home-tab"][data-v="honey"]').click();await expect(app.locator('#tab-honey')).toHaveAttribute('aria-selected','true');await expect(app.locator('#panel-home')).toBeHidden();
  // A talk topic opens in 둘이 정할 것; any tab tap also leaves home; 홈 닫기 returns to the tab.
  await app.locator('[data-act="home-open"]').click();await home.locator('[data-act="home-talk"]').first().click();
