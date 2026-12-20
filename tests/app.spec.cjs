@@ -647,7 +647,7 @@ test('ceremony decorations are inert, compact and respect motion preferences',as
  expect(await app.locator('.petal').first().evaluate(e=>getComputedStyle(e).animationName)).toBe('none');
 });
 
-test('standalone website keeps saved data after reload and shares its own URL',async({page})=>{
+test('local preview keeps saved data after reload and shares only the reachable site URL',async({page})=>{
  // No init script clears storage here: a deployed page must survive a real reload.
  await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({status:200,contentType:'text/css',body:''}));
  await page.goto('/index.html');
@@ -661,7 +661,10 @@ test('standalone website keeps saved data after reload and shares its own URL',a
  await expect(page.locator('.names')).toContainText('민지');
  await expect(page.locator('.when')).toContainText('2027년 5월 8일');
  await page.locator('#openShare').click();
- await expect(page.locator('#shareLink')).toHaveValue(page.url());
+ await expect(page.locator('#shareLink')).toHaveValue('https://dudwlstjr3-maker.github.io/marry-me/');
+ await expect(page.locator('#shareText')).not.toHaveValue(/127\.0\.0\.1/);
+ await expect(page.locator('.web-start')).toHaveAttribute('href','https://dudwlstjr3-maker.github.io/marry-me/');
+ await expect(page.locator('[data-cloud="login"]')).toHaveCount(0);
 });
 
 test('budget opens with four key numbers and folds the breakdown',async({page})=>{
@@ -1601,5 +1604,30 @@ test('first-visit draft survives opening home and wedding day has direct actions
  await app.locator('#studio-close').click();
  await app.locator('.day-shortcuts [data-studio="bill"]').click();
  await expect(app.locator('#studio-bill-adult')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('joint task board assigns built-in and custom tasks, with a device-only filter',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('[data-fk="team-t-t04"]').selectOption('groom');
+ await expect.poll(async()=>(await stored(app)).tasks.t04?.owner).toBe('groom');
+ await app.locator('[data-team-filter="groom"]').click();
+ await expect(app.locator('.team-list li')).toHaveCount(1);
+ await app.locator('.team-list .home-go').click();
+ await expect(app.locator('[data-fk="task-owner-t-t04"]')).toHaveValue('groom');
+ await app.locator('[data-fk="task-owner-t-t04"]').selectOption('bride');
+ await app.locator('#marry-home').click();
+ await expect(app.locator('.team-list li')).toHaveCount(0);
+ await app.locator('[data-team-action="toggle"]').click();
+ await app.locator('#teamTitle').fill('양가 차량 확인');
+ await app.locator('#teamRole').selectOption('both');
+ await app.locator('#teamDate').fill('2026-10-20');
+ await app.locator('[data-team-action="add"]').click();
+ await expect(app.locator('.team-list .home-go')).toContainText('양가 차량 확인');
+ await expect.poll(async()=>Object.values((await stored(app)).custom).some(t=>t.title==='양가 차량 확인' && t.owner==='both')).toBe(true);
+ expect((await stored(app)).tasks.t04.owner).toBe('bride');
+ expect(noArrays(await stored(app))).toBe(true);
+ expect(await app.locator('body').evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect(errors).toEqual([]);
 });

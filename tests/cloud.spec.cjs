@@ -316,3 +316,54 @@ test('a save that succeeds keeps edits made meanwhile in the phone’s keep-list
  expect(g.errors).toEqual([]);expect(b.errors.filter(e=>!/Failed to fetch|ERR_FAILED|net::/.test(e))).toEqual([]);
  await g.ctx.close();await b.ctx.close();
 });
+
+test('a couple can split tasks and see changes while both have the same ceremony tool open',async({browser},testInfo)=>{
+ test.setTimeout(60000);
+ const server=fakeServer(),{g,b}=await couple(browser,testInfo,server);
+ for(const x of [g,b])await x.page.locator('#marry-home').click();
+ await g.page.locator('[data-fk="team-t-t04"]').selectOption('bride');
+ await expect(b.page.locator('[data-fk="team-t-t04"]')).toHaveValue('bride');
+ await b.page.locator('[data-team-filter="bride"]').click();
+ await expect(b.page.locator('.team-list li')).toHaveCount(1);
+ await expect(g.page.locator('[data-team-filter="all"]')).toHaveAttribute('aria-pressed','true');
+ for(const x of [g,b])await x.page.locator('.tool-link[data-studio="hall"]').click();
+ await b.page.locator('#studio-note').fill('주차 확인');
+ await g.page.locator('#studio-venue').fill('가든홀');
+ await expect(g.page.locator('#studio-note')).toHaveValue('주차 확인');
+ await expect(b.page.locator('#studio-venue')).toHaveValue('가든홀');
+ await g.page.locator('[data-check-hall="parking"]').click();
+ await expect(b.page.locator('[data-check-hall="parking"]')).toHaveAttribute('aria-checked','true');
+ for(const x of [g,b])await x.page.locator('#studio [data-studio="run"]').click();
+ await b.page.locator('[data-cue="tick"][data-key="arrival"]').click();
+ await expect(g.page.locator('[data-cue="tick"][data-key="arrival"]')).toHaveAttribute('aria-checked','true');
+ for(const x of [g,b]){expect(x.errors).toEqual([]);await x.ctx.close();}
+});
+
+test('partner can paste an invite in the preferred browser and plain links stay separate',async({browser},testInfo)=>{
+ const server=fakeServer();
+ const g=await openCloud(browser,testInfo,server,{seed:SEED,path:'/index.html?code=groom'});
+ await expect(status(g.page)).toHaveText('혼자 쓰는 중 · 공유에서 초대');
+ await g.page.locator('#openShare').click();
+ await g.page.locator('[data-cloud="invite"]').click();
+ const url=await g.page.locator('#cloudInvite').inputValue();
+ await expect(g.page.locator('[data-cloud="copy"]')).toBeVisible();
+ await g.page.locator('[data-cloud="invite"]').click();
+ expect(Object.keys(server.db.invites)).toHaveLength(1);
+ const b=await openCloud(browser,testInfo,server);
+ await b.page.locator('#openShare').click();
+ await b.page.locator('.pair-paste summary').click();
+ await b.page.locator('#pairPaste').fill('https://example.invalid/index.html?join=123456');
+ await b.page.locator('[data-cloud="paste"]').click();
+ await expect(b.page.locator('#pairError')).toContainText('메리미 사이트');
+ await b.page.locator('#pairPaste').fill(url);
+ await b.page.locator('[data-cloud="paste"]').click();
+ await expect(b.page).toHaveURL(url);
+ await expect(b.page.locator('#cloudBody')).toContainText('초대받았어요');
+ await expect(b.page.locator('#shareLink')).not.toHaveValue(/join=/);
+ await b.page.goto(url+'&code=bride');
+ await expect(status(b.page)).toHaveText('둘이 함께 저장돼요');
+ await g.page.locator('#closeShare').click();await g.page.locator('#openShare').click();
+ await expect(g.page.locator('.pair-connected')).toBeVisible();
+ await expect(g.page.locator('#cloudInvite')).toHaveCount(0);
+ for(const x of [g,b]){expect(x.errors).toEqual([]);await x.ctx.close();}
+});
