@@ -1316,6 +1316,45 @@ body{background:var(--shell)}
  .dash-next .home-go{flex-wrap:wrap}
 }
 
+
+/* 당일 도구와 정산표 */
+.bill-venue{font-weight:600;font-size:17px}
+.bill-total{background:var(--rose-fill);padding:16px;border-radius:14px;display:grid;gap:8px;font-size:14px;line-height:1.55}
+.bill-total>div{display:flex;gap:4px 12px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+.bill-total b{font-weight:600;font-variant-numeric:tabular-nums}
+.bill-total strong{font-size:20px;color:var(--rose);padding-top:6px;border-top:1px solid var(--panel-edge)}
+.bill-diff{font-size:15px;font-weight:600;margin:0}
+#bill-history h3{font-size:17px;margin:4px 0 8px}
+.bill-record{padding:4px 0;border-top:1px solid var(--panel-edge)}
+.bill-record summary{display:flex;align-items:center;cursor:pointer;font-weight:600;gap:10px;justify-content:space-between}
+.bill-record summary:after{content:'＋';color:var(--rose)}
+.bill-record[open] summary:after{content:'−'}
+.bill-record .bill-total,.bill-record .studio-actions{margin-top:12px}
+#bill-msg{margin:0;color:var(--rose);font-size:14px}
+#bill-msg:empty,#bill-history:empty{display:none}
+.studio-top [data-studio]{padding-inline:1px;line-height:1.25}
+.day-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.day-shortcuts .btn{flex:1 1 auto;background:var(--rose-fill);color:var(--rose);border:0;font-weight:600;padding:8px 10px;border-radius:10px}
+.day-shortcuts .wi{margin-right:6px;width:17px}
+@media(max-width:640px){
+ .wordmark{font-size:clamp(18px,5.9vw,25px);letter-spacing:-.8px}
+ .wordmark svg{width:25px}
+ .bar-in .btn{padding-inline:8px}
+ .hero .welcome h1{width:49%;text-wrap:balance}
+ .studio-top [data-studio]{font-size:14px}
+ .studio-top>div[role=group]{gap:2px}
+ .dash-studio{grid-row:3}
+ #studio .studio-fields input{padding:9px 12px}
+}
+@media(max-width:370px){
+ .studio-top>div[role=group]{display:grid;grid-template-columns:1fr 1fr}
+ .studio-top [data-studio]{min-width:0}
+ .bar-in{gap:4px}
+ .wordmark{gap:2px}
+ .wordmark svg{width:21px}
+ .bar-in .btn{padding-inline:6px}
+ .hero .welcome .intro{width:50%}
+}
 </style>
 </head>
 <body>
@@ -1430,7 +1469,7 @@ body{background:var(--shell)}
 <dialog id="studio" aria-labelledby="studio-heading">
   <div class="studio-top">
     <div><h2 id="studio-heading">예식 준비 도구</h2><button type="button" id="studio-close" aria-label="닫기">×</button></div>
-    <div role="group" aria-label="예식 도구"><button type="button" data-studio="hall">계약 체크</button><button type="button" data-studio="meal">식대 계산</button><button type="button" data-studio="run">진행표</button></div>
+    <div role="group" aria-label="예식 도구"><button type="button" data-studio="hall">계약 체크</button><button type="button" data-studio="meal">식대 계산</button><button type="button" data-studio="run">진행표</button><button type="button" data-studio="bill">당일 정산</button></div>
   </div>
   <div id="studio-body"></div>
 </dialog>
@@ -1987,10 +2026,15 @@ function aisleDecorHTML(){
     '<path class="botanical-leaf" d="M32 10q-10-13-17-6q2 11 17 6M100 11q-1-14-12-10q-2 10 12 10M176 15q9-14 18-9q-3 12-18 9M240 14q9-13 18-8q-3 12-18 8M35 54q-10 12-18 7q3-10 18-7M100 54q-1 12-12 9q-2-10 12-9M180 50q9 14 18 9q-3-12-18-9M245 50q9 13 18 8q-3-12-18-8"/>' +
     ceremonyFlower(51,10,.4)+ceremonyFlower(142,14,.35)+ceremonyFlower(222,15,.4)+ceremonyFlower(51,54,.4)+ceremonyFlower(142,50,.35)+ceremonyFlower(222,49,.4)+'</svg>';
 }
+document.getElementById('hero').addEventListener('input',function(e){
+  if(e.target.closest('#heroForm'))e.target.dataset.draft='1';
+});
 function renderHero(list){
   var el = document.getElementById('hero');
   var wd = parseYMD(state.weddingDate), t0 = today();
   if (!wd) {
+    var draft={};
+    el.querySelectorAll('#heroForm [data-draft]').forEach(function(field){draft[field.id]=field.value;});
     el.className = 'wrap hero';
     el.innerHTML = '<div class="invitation welcome"><p class="eyebrow">WEDDING PLANNER</p>' +
       '<h1>우리의 결혼 준비</h1><p class="intro">예식일을 정하면 준비 일정이 자동으로 채워져요.</p>' +
@@ -2000,7 +2044,12 @@ function renderHero(list){
       '<label class="field">결혼식 날짜<input type="date" id="heroDate" data-fk="heroDate"'+dis()+'></label>' +
       '<div class="field">예식 시간(선택)<div class="timepick">'+timePickHTML('hero', '', !Store.ready || Store.readOnly)+'</div></div>' +
       '<button class="btn primary" type="button" data-act="hero-save"'+dis()+'>우리 일정 만들기 '+weddingIcon('arrow')+'</button></div>' +
-      '<p class="tip" id="heroMsg" aria-live="polite"></p>') + '</div>';
+      '<p class="tip" id="heroMsg" aria-live="polite"></p>') + '</div>' +
+      (ui.home?'':'<div class="hero-actions"><button class="btn home-open" type="button" data-act="home-open">통합 홈 <span>계약 체크 · 식대 · 진행표 · 정산</span></button></div>');
+    Object.keys(draft).forEach(function(key){
+      var field=document.getElementById(key);
+      if(field){field.value=draft[key];field.dataset.draft='1';}
+    });
     return;
   }
   var d = diffDays(wd, t0);
@@ -2036,7 +2085,7 @@ function renderHero(list){
         '</span><span class="sr">결혼식까지</span><span class="hero-dday">'+esc(big)+'</span><span class="sr">청첩장 카드 펼치기</span>'+CHEV+'</button>' +
       '<div class="hero-prog" role="img" aria-label="할 일 '+c.total+'개 중 '+c.done+'개 완료"><span class="strand c"><i style="width:'+pct+'%"></i></span><span class="strand h"><i style="width:'+pct+'%"></i></span></div>' +
       '<p class="stats">'+stats+'</p>' + notice +
-      (ui.home ? '' : '<div class="hero-actions"><button class="btn home-open" type="button" data-act="home-open">홈 보기 <span>다음 납부 · 이번 주 할 일</span></button></div>');
+      (ui.home ? '' : '<div class="hero-actions"><button class="btn home-open" type="button" data-act="home-open">통합 홈 <span>계약 체크 · 식대 · 진행표 · 정산</span></button></div>');
     return;
   }
   el.innerHTML = '<div class="invitation">'+invitationDecorHTML()+namesHTML() +
@@ -2338,6 +2387,10 @@ function calendarHTML(list){
     var dd = parseYMD(k);
     return '<div class="cal-group"><p class="cal-date"><b>'+dd.getDate()+'일 ('+WD[dd.getDay()]+')</b><span>'+dueLabel(diffDays(dd, t0))+'</span></p><ul>'+byDay[k].map(calEntryHTML).join('')+'</ul></div>';
   };
+  if (state.weddingDate && (sel===state.weddingDate || (!sel && state.weddingDate.slice(0,7)===m))) {
+    h+='<div class="day-shortcuts"><button type="button" class="btn" data-studio="run">'+weddingIcon('run')+'예식 진행표</button>'+
+      '<button type="button" class="btn" data-studio="bill">'+weddingIcon('bill')+'당일 정산</button></div>';
+  }
   if (sel) {
     var sd = parseYMD(sel), sn = (byDay[sel] || []).length;
     h += '<section class="cal-list" aria-label="고른 날 일정"><h4>'+mm+'월 '+sd.getDate()+'일 ('+WD[sd.getDay()]+') <span>'+sn+'건</span></h4>' +
@@ -2369,6 +2422,7 @@ function weddingIcon(key){
     talk:'M12 21S2 15 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 7-10 13-10 13Z',
     hall:'M5 21V3h14v18H5ZM9 8h6M9 12h6M9 16h3',
     meal:'M4 3v5q0 3 3 3t3-3V3M7 3v18M19 3q-5 3-5 11h5V3v18',
+    bill:'M5 3h14v19l-3-2-4 2-4-2-3 2V3M9 8h6M9 12h6m-6 4h3',
     run:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v6l4 2',
     share:'M12 15V2m-4 4 4-4 4 4M5 10H3v11h18V10h-2',
     gear:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
@@ -2395,6 +2449,128 @@ function mealBase(){
   var meal=budgetRows().find(function(r){return r.id==='b02';});
   return {heads:guaranteeHeads(), unit:meal.unit, value:meal.hidden ? null : meal.expect, stats:guestStats(guestRows())};
 }
+/* 당일 정산은 원 단위로 계산하고 예산이나 하객 명단을 변경하지 않아요. */
+function venueName(){
+  var q=quoteRows().find(function(x){return state.budget && x.id===state.budget.pickedQuote;});
+  return String(hallData().venue||'').trim() || (q ? q.name : '');
+}
+function wonText(v){return Math.round(v).toLocaleString('ko-KR')+'원';}
+var billFields=[
+  ['adult','성인 식권 (장)',99999],['child','어린이 식권 (장)',99999],
+  ['minimum','성인 보증 인원 (명)',99999],['price','성인 식대 (원)',9999999],
+  ['childPrice','어린이 식대 (원)',9999999],['rent','대관료 (원)'],
+  ['fees','필수 추가 비용 (원)'],['other','현장 추가 비용 (원)'],
+  ['paid','이미 낸 금액 (원)'],['invoice','식장 청구 잔액 (원, 선택)']
+];
+function billDefaults(){
+  var hall={};
+  budgetRows().forEach(function(r){
+    if(!r.hidden && r.kind==='t' && ['b01','b02','b27'].indexOf(r.id)>=0)hall[r.id]=r;
+  });
+  function amount(row,key){return Math.round(((row && row[key])||0)*10000);}
+  return {adult:'',child:0,minimum:hall.b02?guaranteeHeads():null,price:hall.b02?hall.b02.unit:null,childPrice:'',
+    rent:amount(hall.b01,'expect'),fees:amount(hall.b27,'expect'),other:0,
+    paid:Object.keys(hall).reduce(function(n,k){return n+amount(hall[k],'paid');},0),invoice:''};
+}
+function billTotals(v){
+  var charged=Math.max(v.minimum,v.adult), food=charged*v.price+v.child*v.childPrice;
+  var total=food+v.rent+v.fees+v.other, balance=total-v.paid;
+  return {charged:charged,food:food,total:total,balance:balance,
+    diff:v.invoice==null ? null : v.invoice-Math.max(0,balance)};
+}
+function billRecords(){
+  var saved=isObj(state.settlements)?state.settlements:{};
+  return Object.keys(saved).filter(function(id){
+    var r=saved[id];
+    return /^s[a-z0-9]+$/.test(id) && isObj(r) && billFields.every(function(f){
+      var v=r[f[0]];
+      return (f[0]==='invoice' && v===null) || (Number.isSafeInteger(v) && v>=0 && v<=(f[2]||99999999999));
+    });
+  }).map(function(id){return {id:id,v:saved[id]};}).sort(function(a,b){return b.v.created-a.v.created;});
+}
+function billSummary(v){
+  var x=billTotals(v);
+  function line(label,value){return '<div><span>'+label+'</span><b>'+value+'</b></div>';}
+  return line('성인 '+v.adult+'장 · 어린이 '+v.child+'장','성인 '+x.charged+'명 과금')+
+    (x.charged>v.adult ? line('보증 미달 '+(x.charged-v.adult)+'명 분',wonText((x.charged-v.adult)*v.price)+' 포함') : '')+
+    line('식대 합계',wonText(x.food))+line('대관료 및 추가 비용',wonText(v.rent+v.fees+v.other))+
+    line('식장 비용 합계',wonText(x.total))+line('이미 낸 금액',wonText(v.paid))+
+    '<strong>'+(x.balance<0?'초과 납부액 ':'결제할 잔액 ')+wonText(Math.abs(x.balance))+'</strong>'+
+    (x.diff==null ? '' : '<p class="bill-diff">'+(x.diff===0 ? '청구 잔액과 일치해요.' :
+      '식장 청구 잔액이 '+wonText(Math.abs(x.diff))+(x.diff>0?' 더 많아요.':' 더 적어요.'))+'</p>');
+}
+function billHistory(){
+  var rows=billRecords();
+  if(!rows.length)return '';
+  return '<h3>저장한 정산 내역</h3>'+rows.map(function(r){
+    var v=r.v, n=billTotals(v), key=' data-bill-id="'+r.id+'"';
+    if(v.deleted)return '<button class="link" type="button" data-bill="restore"'+key+dis()+'>'+esc(v.date)+' · '+wonText(n.total)+' 정산 복원</button>';
+    return '<details class="bill-record"><summary>'+esc(v.date)+' · '+esc(v.venue||'웨딩홀')+' · '+wonText(n.total)+'</summary>'+
+      '<p class="studio-tip">성인 보증 '+v.minimum+'명 · 성인 '+wonText(v.price)+' · 어린이 '+wonText(v.childPrice)+'</p>'+
+      '<p class="studio-tip">대관료 '+wonText(v.rent)+' · 필수 추가 '+wonText(v.fees)+' · 현장 추가 '+wonText(v.other)+'</p>'+
+      (v.invoice==null?'':'<p class="studio-tip">식장 청구 잔액 '+wonText(v.invoice)+'</p>')+
+      '<div class="bill-total">'+billSummary(v)+'</div><div class="studio-actions">'+
+      '<button class="link" type="button" data-bill="remove"'+key+dis()+'>내역에서 빼기</button>'+
+      '<button class="btn" type="button" data-bill="load"'+key+'>다시 계산</button></div></details>';
+  }).join('');
+}
+function billHTML(){
+  var v=billDefaults();
+  return '<p class="studio-tip">실제로 사용한 식권 수를 넣으세요. 성인은 보증 인원 이상으로 계산하고 어린이는 따로 더해요. 계약 조건과 다른 경우 금액을 확인하세요.</p>'+
+    '<div class="bill-venue">'+esc(venueName()||'웨딩홀')+' · 당일 정산</div>'+
+    '<p class="studio-tip">예산에서 대관료·식대·식장 필수 추가 비용과 납부액을 가져왔어요. 숨긴 항목은 제외해요. 별도 업체 비용은 빼고 식장에 낼 금액만 남기세요.</p>'+
+    '<div class="studio-fields">'+billFields.map(function(f){
+      return studioField('bill-'+f[0],f[1],v[f[0]],'type="number" inputmode="numeric" min="0" max="'+(f[2]||99999999999)+'" step="1"');
+    }).join('')+'</div>'+
+    '<div id="bill-result" class="bill-total" role="status"></div>'+
+    '<p class="studio-tip">정산을 저장해도 예산과 납부 상태는 바뀌지 않아요. 다시 계산한 결과는 새 내역으로 저장돼요.</p>'+
+    '<div class="studio-actions"><button class="btn" type="button" data-bill="reset">예산 다시 불러오기</button>'+
+    '<button class="btn primary" type="button" data-bill="save" disabled>정산 저장</button></div>'+
+    '<p id="bill-msg" role="status"></p><div id="bill-history">'+billHistory()+'</div>';
+}
+function readBill(){
+  var v={}, error='';
+  billFields.forEach(function(f){
+    var key=f[0], el=studioInput('bill-'+key), val=el.valueAsNumber;
+    if(el.validity.valid && !el.value && (key==='invoice'||(key==='childPrice' && v.child===0)))val=key==='invoice'?null:0;
+    else if(!el.validity.valid || !Number.isSafeInteger(val)){
+      if(!error)error=f[1]+' 항목에 범위 내 정수를 입력하세요.';
+    }
+    v[key]=val;
+  });
+  var target=document.getElementById('bill-result');
+  if(error)target.textContent=error;
+  else target.innerHTML=billSummary(v);
+  studio.querySelector('[data-bill="save"]').disabled=!!error||!!dis();
+  document.getElementById('bill-msg').textContent='';
+  return error?null:v;
+}
+function billClick(action,id){
+  var found=billRecords().find(function(x){return x.id===id;});
+  var msg=document.getElementById('bill-msg');
+  if(action==='reset'||action==='load'){
+    if(action==='load' && !found)return;
+    var data=action==='reset'?billDefaults():found.v;
+    billFields.forEach(function(f){studioInput('bill-'+f[0]).value=data[f[0]]==null?'':data[f[0]];});
+    readBill();studio.scrollTop=0;studioInput('bill-adult').focus({preventScroll:true});
+    return;
+  }
+  if(dis())return;
+  var patch={};
+  if(action==='save'){
+    var v=readBill();if(!v)return;
+    v.date=ymd(today());v.created=Date.now();v.venue=venueName();
+    patch['s'+v.created.toString(36)+Math.random().toString(36).slice(2,7)]=v;
+    studio.querySelector('[data-bill="save"]').disabled=true;
+    msg.textContent='정산 내역에 추가했어요.';
+  }else if(found && (action==='remove'||action==='restore')){
+    patch[id]={deleted:action==='remove'};
+    msg.textContent=action==='remove'?'내역에서 뺐어요. 아래에서 복원할 수 있어요.':'정산을 복원했어요.';
+  }else return;
+  commit({settlements:patch},{render:false});
+  document.getElementById('bill-history').innerHTML=billHistory();
+}
+
 function dashboardHTML(list){
   var c=counts(list), pct=c.total ? Math.round(100*c.done/c.total):0, s=guestStats(guestRows());
   var paid=0, amount=0, total=num(state.budget && state.budget.total);
@@ -2421,7 +2597,8 @@ function dashboardHTML(list){
   return h+'</section><section class="home-card dash-studio"><h3>예식 준비 도구</h3>'+
     tool('hall','웨딩홀 계약 체크',hallCount()+' / '+hallChecks.length+'개 확인'+(day?' · 인원 확정 '+fmtTiny(day,today().getFullYear()):' · 특약과 마감일'))+
     tool('meal','식대 시뮬레이션','보증 인원과 참석률로 실제 비용 예상')+
-    tool('run','예식 당일 진행표',state.weddingTime?fmtTime(state.weddingTime)+' 예식 · 시간과 담당자 관리':'입실부터 정산까지 순서와 담당자 관리')+'</section>';
+    tool('run','예식 당일 진행표',state.weddingTime?fmtTime(state.weddingTime)+' 예식 · 시간과 담당자 관리':'입실부터 정산까지 순서와 담당자 관리')+
+    tool('bill','웨딩홀 당일 정산','사용한 식권과 기납부액으로 청구 잔액 대조')+'</section>';
 }
 
 var studio=document.getElementById('studio'), studioView='hall', editingCue='';
@@ -2431,7 +2608,7 @@ function studioField(key,label,value,attrs){
 function hallHTML(){
   var h=hallData();
   return '<p class="studio-tip">계약서에서 확인한 항목을 체크하세요. 보증 인원 확정일은 달력에도 표시돼요.</p>'+
-    '<div class="studio-fields">'+studioField('venue','웨딩홀 · 홀 이름',h.venue)+studioField('deadline','보증 인원 확정일',h.deadline,'type="date"')+'</div>'+
+    '<div class="studio-fields">'+studioField('venue','웨딩홀 · 홀 이름',h.venue,'type="text" maxlength="80" placeholder="'+esc(venueName()||'식장명 입력')+'"')+studioField('deadline','보증 인원 확정일',h.deadline,'type="date"')+'</div>'+
     '<label class="field">특약 · 담당자 메모<textarea data-fk="studio-note" id="studio-note" maxlength="1600" rows="3">'+esc(h.note||'')+'</textarea></label>'+
     '<div class="studio-checks">'+hallChecks.map(function(c){
       return '<button type="button" role="checkbox" aria-checked="'+(h[c[0]]===true)+'" data-check-hall="'+c[0]+'" data-fk="hall-'+c[0]+'"'+dis()+'><i aria-hidden="true">✓</i><span><b>'+c[1]+'</b><small>'+c[2]+'</small></span></button>';
@@ -2500,7 +2677,7 @@ function cueTime(offset){
 }
 function cueText(){
   var wd=parseYMD(state.weddingDate);
-  return [(wd?fmtLong(wd)+' ':'')+(state.weddingTime||'예식 시각 미정')+' · 예식 진행표',hallData().venue||''].concat(
+  return [(wd?fmtLong(wd)+' ':'')+(state.weddingTime||'예식 시각 미정')+' · 예식 진행표',venueName()].concat(
     cueRows().filter(function(x){return !x.deleted;}).map(function(x){
       return cueTime(x.offset)+'  '+x.title+(x.owner?' ('+x.owner+')':'')+(x.note?' — '+x.note:'');
     })).filter(Boolean).join('\n');
@@ -2530,15 +2707,26 @@ function runHTML(){
 function drawStudio(){
   var active=document.activeElement, fk=active && active.dataset.fk, top=studio.scrollTop;
   studio.querySelectorAll('[data-studio]').forEach(function(b){b.setAttribute('aria-pressed',String(studioView===b.dataset.studio));});
-  document.getElementById('studio-body').innerHTML=studioView==='meal'?mealHTML():studioView==='run'?runHTML():hallHTML();
+  document.getElementById('studio-body').innerHTML=studioView==='meal'?mealHTML():studioView==='run'?runHTML():studioView==='bill'?billHTML():hallHTML();
+  if(studioView==='bill')readBill();
   if(studioView==='meal') mealResult();
   if(Store.readOnly && studioView==='hall') studio.querySelectorAll('input,textarea').forEach(function(x){x.readOnly=true;});
   var next=fk && Array.from(studio.querySelectorAll('[data-fk]')).find(function(x){return x.dataset.fk===fk;});
   if(next) next.focus({preventScroll:true});
   studio.scrollTop=top;
 }
+var studioDraft={};
 function showStudio(view){
+  if(studio.open && (studioView==='bill' || studioView==='meal')){
+    var fields={};
+    studio.querySelectorAll('#studio-body input').forEach(function(e){fields[e.id]=e.value;});
+    studioDraft[studioView]=fields;
+  }
   studioView=view; editingCue='';drawStudio();
+  if(studioDraft[view]){
+    Object.keys(studioDraft[view]).forEach(function(id){document.getElementById(id).value=studioDraft[view][id];});
+    if(view==='bill')readBill();else mealResult();
+  }
   if(!studio.open) studio.showModal();
   studio.scrollTop=0;
 }
@@ -2547,13 +2735,14 @@ function updateCue(id,patch){
 }
 studio.addEventListener('input',function(e){
   if(studioView==='meal'){mealResult();return;}
+  if(studioView==='bill'){readBill();return;}
   if(studioView==='hall' && !Store.readOnly){
     var k=e.target.id.slice(7);
     if(['venue','deadline','note'].indexOf(k)<0)return;
     var p={};p[k]=e.target.value;commit({hall:p},{render:false});
   }
 });
-studio.addEventListener('close',function(){render();document.getElementById('studio-body').innerHTML='';});
+studio.addEventListener('close',function(){studioDraft={};render();document.getElementById('studio-body').innerHTML='';});
 studio.addEventListener('keydown',function(e){
   if(e.key==='Enter' && !e.isComposing && e.target.closest('#cue-edit input')){e.preventDefault();studio.querySelector('[data-cue="save"]').click();}
 });
@@ -2561,7 +2750,8 @@ document.addEventListener('click',function(e){
   var b=e.target.closest('button');
   if(!b || b.disabled)return;
   var d=b.dataset;
-  if(d.studio){showStudio(d.studio);return;}
+  if(d.studio){if(!studio.open || d.studio!==studioView)showStudio(d.studio);return;}
+  if(d.bill){billClick(d.bill,d.billId);return;}
   if(d.studioGo){
     if(studio.open)studio.close();
     if(d.studioGo==='guest')ui.guestView='list';
@@ -5396,6 +5586,7 @@ document.getElementById('saveSettings').addEventListener('click', function(){
   var w = document.getElementById('inWedding').value, r = document.getElementById('inReg').value, ti = document.getElementById('inTitle').value.trim();
   var p = {title: ti, weddingTime: readTimePick('in'), groom: document.getElementById('inGroom').value.trim(), bride: document.getElementById('inBride').value.trim(), message: document.getElementById('inMsg').value.trim()};
   if (!w || parseYMD(w)) p.weddingDate = w;
+  ['heroGroom','heroBride'].forEach(function(id){var x=document.getElementById(id);if(x)delete x.dataset.draft;});
   if (w && parseYMD(w) && !state.startDate) p.startDate = ymd(today());
   if (!r || parseYMD(r)) p.regDate = r;
   commit(p);
