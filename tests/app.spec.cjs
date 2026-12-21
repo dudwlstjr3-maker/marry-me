@@ -1700,7 +1700,7 @@ test('guest side follows filter and oversized batches are never silently cut',as
  await expect(app.locator('#gName')).toHaveValue('테스트하객');
  await app.locator('[data-act="g-add"]').click();
  await expect(app.locator('.gitem')).toHaveCount(2);
- await app.locator('.gbulk summary').click();
+ await app.locator('.gbulk:has(#gBulk) > summary').click();
  await app.locator('#gBulk').fill(Array(301).fill('이름').join('\n'));
  await app.locator('[data-act="g-bulk"]').click();
  await expect(app.locator('#bulkWarning')).toContainText('301명');
