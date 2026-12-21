@@ -647,7 +647,7 @@ test('ceremony decorations are inert, compact and respect motion preferences',as
  expect(await app.locator('.petal').first().evaluate(e=>getComputedStyle(e).animationName)).toBe('none');
 });
 
-test('standalone website keeps saved data after reload and shares its own URL',async({page})=>{
+test('local preview keeps saved data after reload and shares only the reachable site URL',async({page})=>{
  // No init script clears storage here: a deployed page must survive a real reload.
  await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({status:200,contentType:'text/css',body:''}));
  await page.goto('/index.html');
@@ -661,7 +661,10 @@ test('standalone website keeps saved data after reload and shares its own URL',a
  await expect(page.locator('.names')).toContainText('민지');
  await expect(page.locator('.when')).toContainText('2027년 5월 8일');
  await page.locator('#openShare').click();
- await expect(page.locator('#shareLink')).toHaveValue(page.url());
+ await expect(page.locator('#shareLink')).toHaveValue('https://dudwlstjr3-maker.github.io/marry-me/');
+ await expect(page.locator('#shareText')).not.toHaveValue(/127\.0\.0\.1/);
+ await expect(page.locator('.web-start')).toHaveAttribute('href','https://dudwlstjr3-maker.github.io/marry-me/');
+ await expect(page.locator('[data-cloud="login"]')).toHaveCount(0);
 });
 
 test('budget opens with four key numbers and folds the breakdown',async({page})=>{
@@ -1087,8 +1090,13 @@ test('the pressed control stays where it was when a tick redraws the page or a s
  const head='#panel-price details[data-k="k14"] > summary';
  await app.locator('#panel-price details[data-k="px-thanks"] > summary').click();
  await app.locator('[data-act="price-toggle"][data-id="x-song"]').evaluate(e=>e.scrollIntoView({block:'end'}));
- const headTop=await topOf(head),y0=await app.locator('body').evaluate(()=>scrollY);
- if(headTop>60&&headTop<page.viewportSize().height-60){   // the header is on screen: tap it where it is
+ const headTop=await topOf(head);
+ // Only tap in place if the title is exposed below the actual sticky bar.
+ const exposed=await app.locator(head).evaluate(el=>{
+   const r=el.getBoundingClientRect(),bar=document.querySelector('.tabs').getBoundingClientRect();
+   return r.top>=bar.bottom && r.bottom<=innerHeight && el.contains(document.elementFromPoint(r.left+40,r.top+r.height/2));
+ });
+ if(exposed){
   const box=await app.locator(head).boundingBox();await page.mouse.click(box.x+40,box.y+box.height/2);
   await app.locator('body').evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   expect(Math.abs(await topOf(head)-headTop)).toBeLessThanOrEqual(1);
@@ -1385,12 +1393,12 @@ test('home view gathers the next payment, this week and guides without adding a 
  await expect(home.locator('.home-pay .home-what')).toContainText('드레스 잔금');await expect(home.locator('.home-done')).toHaveCount(0);
  // Late tasks are named as such; tapping one opens it in 진행 순서 and closes the home view.
  await expect(home.locator('#homeWeekH')).toContainText('놓친 일과 이번 주 할 일');
- await home.locator('.home-list [data-act="cal-go"]').first().click();
+ await home.locator('[aria-labelledby="homeWeekH"] .home-list [data-act="cal-go"]').first().click();
  await expect(app.locator('#panel-home')).toBeHidden();await expect(app.locator('#tab-timeline')).toHaveAttribute('aria-selected','true');
  await expect(app.locator('#panel-timeline .task.is-open')).toHaveCount(1);
  // Guides keep their own names and open their tabs.
  await app.locator('[data-act="home-open"]').click();
- await expect(home.locator('.home-go').filter({hasText:'신혼여행'})).toHaveCount(1);await expect(home.locator('.home-go').filter({hasText:'알아둘 것'})).toHaveCount(1);
+ await expect(home.locator('.home-go[data-act="home-tab"]').filter({hasText:'신혼여행'})).toHaveCount(1);await expect(home.locator('.home-go[data-act="home-tab"]').filter({hasText:'알아둘 것'})).toHaveCount(1);
  await home.locator('[data-act="home-tab"][data-v="honey"]').click();await expect(app.locator('#tab-honey')).toHaveAttribute('aria-selected','true');await expect(app.locator('#panel-home')).toBeHidden();
  // A talk topic opens in 둘이 정할 것; any tab tap also leaves home; 홈 닫기 returns to the tab.
  await app.locator('[data-act="home-open"]').click();await home.locator('[data-act="home-talk"]').first().click();
@@ -1469,5 +1477,440 @@ test('the custom-task header explanation wraps inside the screen when there is n
  const head=app.locator('#panel-timeline .phase-head').filter({hasText:'직접 추가한 일'});await expect(head).toHaveCount(1);
  const r=await head.evaluate(h=>{const m=h.querySelector('.meta'),hr=h.getBoundingClientRect(),mr=m.getBoundingClientRect();return {right:mr.right,hright:hr.right,vw:innerWidth,clip:m.scrollWidth>m.clientWidth+1};});
  expect(r.right).toBeLessThanOrEqual(r.hright+0.5);expect(r.right).toBeLessThanOrEqual(r.vw);expect(r.clip).toBe(false);
+ expect(errors).toEqual([]);
+});
+
+test('integrated home links guest estimates, current budget and the venue deadline without changing meal terms',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await expect(app.locator('.m-guest strong')).toHaveText('2명');
+ await expect(app.locator('.m-budget strong')).toHaveText('1,509만원');
+ await app.locator('.tool-link[data-studio="meal"]').click();
+ const studio=app.locator('#studio');
+ await expect(studio.locator('#studio-heads')).toHaveValue('187');
+ await expect(studio.locator('#meal-result')).toContainText('11,594,000원');
+ await studio.locator('#studio-heads').fill('2');
+ await studio.locator('#studio-rate').fill('100');
+ await studio.locator('#studio-extra').fill('2');
+ await expect(studio.locator('#meal-result')).toContainText('예상 참석 5명 · 결제 기준 5명');
+ await expect(studio.locator('#meal-result')).toContainText('310,000원');
+ await studio.locator('#studio-rate').fill('101');
+ await expect(studio.locator('#meal-result')).toContainText('0~100%');
+ await studio.locator('[data-studio="hall"]').click();
+ await studio.locator('#studio-venue').fill('테스트 가든');
+ await studio.locator('#studio-deadline').fill('2026-10-12');
+ await studio.locator('[data-check-hall="guarantee"]').click();
+ await expect.poll(async()=>(await stored(app)).hall?.guarantee).toBe(true);
+ expect((await stored(app)).budget.items.b02).toEqual(SEED.budget.items.b02);
+ await studio.locator('#studio-close').click();
+ await app.locator('#tab-cal').click();
+ await app.locator('.cal-item [data-studio="hall"]').click();
+ await expect(studio.locator('#studio-venue')).toHaveValue('테스트 가든');
+ expect(errors).toEqual([]);
+});
+
+test('run sheet tracks wedding time, allows editing, completion, removal and restoration',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('.tool-link[data-studio="run"]').click();
+ const studio=app.locator('#studio');
+ await expect(studio.locator('[data-key="arrival"][data-cue="edit"]')).toContainText('10:30');
+ await studio.locator('[data-cue="new"]').click();
+ await studio.locator('[data-fk="studio-title"]').fill('축가 리허설');
+ await studio.locator('#studio-offset').fill('-15');
+ await studio.locator('#studio-owner').fill('친구');
+ await studio.locator('[data-cue="save"]').click();
+ const row=studio.locator('.cue-row').filter({hasText:'축가 리허설'});
+ await expect(row).toContainText('12:15');
+ await row.locator('[data-cue="tick"]').click();
+ await expect(row.locator('[data-cue="tick"]')).toHaveAttribute('aria-checked','true');
+ await row.locator('[data-cue="edit"]').click();
+ await studio.locator('[data-cue="remove"]').click();
+ await expect(row).toHaveCount(0);
+ await studio.locator('[data-cue="restore"]').click();
+ await expect(row).toContainText('친구');
+ await studio.locator('#studio-close').click();
+ await app.locator('#openSettings').click();
+ await app.locator('#inHour').selectOption('14');
+ await app.locator('#saveSettings').click();
+ await app.locator('.tool-link[data-studio="run"]').click();
+ await expect(row).toContainText('14:15');
+ await expect.poll(async()=>Object.values((await stored(app)).cues||{}).some(x=>x.title==='축가 리허설' && x.done && !x.deleted)).toBe(true);
+ expect(noArrays(await stored(app))).toBe(true);
+ expect(await app.locator('body').evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});
+
+test('venue settlement compares invoices, preserves budget and restores saved records',async({page})=>{
+ const seed=structuredClone(SEED);
+ seed.budget.items.b27={plan:80,deposit:10};
+ seed.budget.pickedQuote='garden';
+ seed.budget.quotes={garden:{name:'가든 홀',unit:62000,heads:187,hall:350}};
+ const {app,errors}=await openApp(page,seed);
+ await app.locator('#marry-home').click();
+ await app.locator('.tool-link[data-studio="bill"]').click();
+ const studio=app.locator('#studio'),field=k=>studio.locator('#studio-bill-'+k);
+ const result=studio.locator('#bill-result'),save=studio.locator('[data-bill="save"]');
+ await expect(studio.locator('.bill-venue')).toContainText('가든 홀');
+ await expect(field('paid')).toHaveValue('1100000');
+ await expect(field('rent')).toHaveValue('3500000');
+ await expect(save).toBeDisabled();
+ await field('adult').fill('181');
+ await field('child').fill('5');
+ await expect(save).toBeDisabled();
+ await field('childPrice').fill('25000');
+ await field('other').fill('40000');
+ await field('invoice').fill('15000000');
+ await expect(result).toContainText('보증 미달 6명');
+ await expect(result).toContainText('11,719,000원');
+ await expect(result).toContainText('결제할 잔액 14,959,000원');
+ await expect(result).toContainText('41,000원 더 많아요');
+ await studio.locator('[data-studio="meal"]').click();
+ await studio.locator('[data-studio="bill"]').click();
+ await expect(field('invoice')).toHaveValue('15000000');
+ await save.click();
+ await expect(save).toBeDisabled();
+ await expect.poll(async()=>Object.keys((await stored(app)).settlements||{}).length).toBe(1);
+ const data=await stored(app);
+ expect(data.budget).toEqual(expect.objectContaining(seed.budget));
+ expect(noArrays(data)).toBe(true);
+ await studio.locator('#studio-close').click();
+ await app.locator('.tool-link[data-studio="bill"]').click();
+ await studio.locator('.bill-record summary').click();
+ await expect(studio.locator('.bill-record')).toContainText('14,959,000원');
+ await studio.locator('[data-bill="load"]').click();
+ await field('adult').fill('190');
+ await field('paid').fill('18000000');
+ await expect(result).toContainText('초과 납부액 1,755,000원');
+ await field('adult').fill('-1');
+ await expect(save).toBeDisabled();
+ await studio.locator('[data-bill="remove"]').click();
+ await expect(studio.locator('.bill-record')).toHaveCount(0);
+ await studio.locator('[data-bill="restore"]').click();
+ await expect(studio.locator('.bill-record')).toHaveCount(1);
+ expect(await studio.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+ expect(errors).toEqual([]);
+});
+
+test('first-visit draft survives opening home and wedding day has direct actions',async({page})=>{
+ const {app,errors}=await openApp(page,null);
+ await app.locator('#heroGroom').fill('준호');
+ await app.locator('#heroDate').fill('2026-10-24');
+ await app.locator('#heroHour').selectOption('13');
+ await app.locator('[data-act="home-open"]').click();
+ await expect(app.locator('#heroGroom')).toHaveValue('준호');
+ await expect(app.locator('#heroDate')).toHaveValue('2026-10-24');
+ await expect(app.locator('#heroHour')).toHaveValue('13');
+ await app.locator('[data-act="hero-save"]').click();
+ await app.locator('#tab-cal').click();
+ await app.locator('.cal-day[data-id="2026-10-24"]').click();
+ await app.locator('.day-shortcuts [data-studio="run"]').click();
+ await expect(app.locator('#studio [data-cue="edit"][data-key="arrival"]')).toContainText('11:00');
+ await app.locator('#studio-close').click();
+ await app.locator('.day-shortcuts [data-studio="bill"]').click();
+ await expect(app.locator('#studio-bill-adult')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('joint task board assigns built-in and custom tasks, with a device-only filter',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('[data-fk="team-t-t04"]').selectOption('groom');
+ await expect.poll(async()=>(await stored(app)).tasks.t04?.owner).toBe('groom');
+ await app.locator('[data-team-filter="groom"]').click();
+ await expect(app.locator('.team-list li')).toHaveCount(1);
+ await app.locator('.team-list .home-go').click();
+ await expect(app.locator('[data-fk="task-owner-t-t04"]')).toHaveValue('groom');
+ await app.locator('[data-fk="task-owner-t-t04"]').selectOption('bride');
+ await app.locator('#marry-home').click();
+ await expect(app.locator('.team-list li')).toHaveCount(0);
+ await app.locator('[data-team-action="toggle"]').click();
+ await app.locator('#teamTitle').fill('양가 차량 확인');
+ await app.locator('#teamRole').selectOption('both');
+ await app.locator('#teamDate').fill('2026-10-20');
+ await app.locator('[data-team-action="add"]').click();
+ await expect(app.locator('.team-list .home-go')).toContainText('양가 차량 확인');
+ await expect.poll(async()=>Object.values((await stored(app)).custom).some(t=>t.title==='양가 차량 확인' && t.owner==='both')).toBe(true);
+ expect((await stored(app)).tasks.t04.owner).toBe('bride');
+ expect(noArrays(await stored(app))).toBe(true);
+ expect(await app.locator('body').evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});
+
+test('home prioritizes today and undo restores partial progress',async({page})=>{
+ const seed=structuredClone(SEED);
+ seed.tasks.t04={date:'2026-10-06'};
+ seed.tasks.ts04a={done:true};
+ const {app,errors}=await openApp(page,seed);
+ await app.locator('#marry-home').click();
+ const first=app.locator('.team-list [data-finish]').first();
+ await expect(first).toHaveAttribute('data-finish','t04');
+ await first.click();
+ await expect(app.locator('[data-finish="t04"]')).toHaveCount(0);
+ await app.locator('#undoLast').click();
+ await expect(first).toHaveAttribute('data-finish','t04');
+ await expect.poll(async()=> (await stored(app)).tasks.ts04b?.done).toBe(false);
+ expect((await stored(app)).tasks.ts04a.done).toBe(true);
+ expect(errors).toEqual([]);
+});
+
+test('finder opens the right guest and supports reading mode and keyboard selection',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#findOpen').click();
+ await app.locator('#readMode').click();
+ await expect(app.locator('html')).toHaveClass(/reading/);
+ await app.locator('#findInput').fill('이 수 진');
+ await app.locator('#findInput').press('Enter');
+ await expect(app.locator('[data-act="g-open"][data-id="g2"]')).toHaveAttribute('aria-expanded','true');
+ await app.locator('#gSearch').press('Control+k');
+ await app.locator('#findInput').fill('정산');
+ await app.locator('#findInput').press('Enter');
+ await expect(app.locator('#studio-bill-adult')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('explicit currency units, invalid input and unsaved quote survive navigation',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#tab-budget').click();
+ await app.locator('#bTotal').fill('30,000,000원');
+ await expect(app.locator('#bTotal')).toHaveValue('3000');
+ await app.locator('#bTotal').fill('1.5');
+ await expect(app.locator('#bTotal')).toHaveAttribute('aria-invalid','true');
+ await expect.poll(async()=> (await stored(app)).budget.total).toBe(3000);
+ await app.locator('#qName').fill('테스트 홀');
+ await app.locator('#qHeads').fill('200명');
+ await app.locator('#qUnit').fill('65,000원');
+ await app.locator('#qHall').fill('3,000,000원');
+ await app.locator('#tab-cal').click();
+ await app.locator('#addTitle').fill('계약 일정');
+ await app.locator('[data-act="cal-move"][data-v="1"]').click();
+ await expect(app.locator('#addTitle')).toHaveValue('계약 일정');
+ await app.locator('#tab-budget').click();
+ await expect(app.locator('#quotePreview')).toContainText('16,000,000원');
+ await app.locator('[data-act="q-add"]').click();
+ await expect(app.locator('#qName')).toHaveValue('');
+ await expect(app.locator('[data-act="q-open"]')).toContainText('테스트 홀');
+ expect(errors).toEqual([]);
+});
+
+test('guest side follows filter and oversized batches are never silently cut',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#tab-guest').click();
+ await app.locator('[data-act="g-side"][data-v="bride"]').click();
+ await app.locator('[data-add-jump="gName"]').click();
+ await expect(app.locator('#gSide')).toHaveValue('bride');
+ await app.locator('#gName').fill('테스트하객');
+ await app.locator('#tab-cal').click();
+ await app.locator('#tab-guest').click();
+ await expect(app.locator('#gName')).toHaveValue('테스트하객');
+ await app.locator('[data-act="g-add"]').click();
+ await expect(app.locator('.gitem')).toHaveCount(2);
+ await app.locator('.gbulk:has(#gBulk) > summary').click();
+ await app.locator('#gBulk').fill(Array(301).fill('이름').join('\n'));
+ await app.locator('[data-act="g-bulk"]').click();
+ await expect(app.locator('#bulkWarning')).toContainText('301명');
+ await expect(app.locator('.gitem')).toHaveCount(2);
+ expect(errors).toEqual([]);
+});
+
+test('studio keeps run and settlement drafts while switching tools',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('.tool-link[data-studio="run"]').click();
+ await app.locator('[data-cue="new"]').click();
+ await app.locator('#studio-title').fill('식순 확인');
+ await app.locator('#studio [data-studio="bill"]').click();
+ await app.locator('#studio-bill-adult').fill('180');
+ await app.locator('#studio [data-studio="run"]').click();
+ await expect(app.locator('#studio-title')).toHaveValue('식순 확인');
+ await app.locator('#studio-close').click();
+ await app.locator('.tool-link[data-studio="bill"]').click();
+ await expect(app.locator('#studio-bill-adult')).toHaveValue('180');
+ expect(errors).toEqual([]);
+});
+
+test('storage failure leaves a backup action available',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('body').evaluate(()=>{Storage.prototype.setItem=function(){throw new Error('quota');};});
+ await app.locator('#tab-budget').click();
+ await app.locator('#bTotal').fill('2800');
+ await expect(app.locator('#saveRescue')).toBeVisible();
+ await app.locator('#openShare').click();
+ await expect(app.locator('#backupSave')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('desktop opens the single offline file with no local server',async({page})=>{
+ await page.setViewportSize({width:1366,height:900});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://**/*',r=>r.abort());
+ await page.goto(require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href);
+ await expect(page.locator('#panel-home')).toBeVisible();
+ await page.locator('#findOpen').click();
+ await page.locator('#findInput').fill('하객 명단');
+ await page.locator('#findInput').press('Enter');
+ await expect(page.locator('#gName')).toBeVisible();
+ await page.locator('#gName').fill('저장 확인');
+ await page.locator('[data-act="g-add"]').click();
+ await expect.poll(async()=>Object.values(JSON.parse(await page.evaluate(()=>localStorage.getItem('wedding-plan-v1'))||'{}').guests||{}).length).toBe(1);
+ await page.reload();
+ await expect(page.locator('.gitem')).toContainText('저장 확인');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});
+
+test('home shortcuts focus the field, keep budget drafts and support quick dates',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('#homeSize').click();
+ await expect(app.locator('#homeSize')).toHaveAttribute('aria-pressed','true');
+ expect(await app.locator('html').evaluate(e=>e.scrollWidth<=innerWidth)).toBe(true);
+ await app.locator('[data-quick="teamTitle"]').click();
+ await expect(app.locator('#teamTitle')).toBeFocused();
+ await app.locator('[data-offset-day="1"]').click();
+ await expect(app.locator('#teamDate')).toHaveValue('2026-10-07');
+ await app.locator('[data-quick="bAddName"]').click();
+ await expect(app.locator('#bAddName')).toBeFocused();
+ await app.locator('#bAddName').fill('예식 소품');
+ await app.locator('#bAddPlan').fill('250,000원');
+ await app.locator('#tab-cal').click();
+ await app.locator('#tab-budget').click();
+ await expect(app.locator('#bAddName')).toHaveValue('예식 소품');
+ await app.locator('#bAddPlan').press('Enter');
+ await expect(app.locator('#budgetFeedback')).toContainText('250,000원');
+ await expect.poll(async()=>Object.values((await stored(app)).budget.custom)[0]?.plan).toBe(25);
+ await app.locator('#panel-budget [data-back-home]').click();
+ await expect(app.locator('#homeTitle')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('unfinished replies can be processed in one tap and undone without moving other guests',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('[data-quick="pending"]').click();
+ await expect(app.locator('.reply-list li')).toHaveCount(1);
+ await expect(app.locator('.reply-list li')).toContainText('이수진');
+ await app.locator('[data-reply="yes"]').click();
+ await expect(app.locator('#replyTitle')).toHaveText('참석 미정 0명');
+ await app.locator('#undoReply').click();
+ await expect(app.locator('#replyTitle')).toHaveText('참석 미정 1명');
+ await app.locator('[data-reply="no"]').click();
+ await expect.poll(async()=> (await stored(app)).guests.g2.attend).toBe('no');
+ expect((await stored(app)).guests.g1.attend).toBe('yes');
+ await app.locator('#replyList').click();
+ await expect(app.locator('.gitem')).toHaveCount(2);
+ expect(errors).toEqual([]);
+});
+
+test('warn before adding another guest of the same name and side, preserve intentional namesakes',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('[data-quick="gName"]').click();
+ await expect(app.locator('#gName')).toBeFocused();
+ await app.locator('#gName').fill('김하늘');
+ await app.locator('#gName').press('Enter');
+ await expect(app.locator('#guestFeedback')).toContainText('동명이인');
+ await expect(app.locator('.gitem')).toHaveCount(2);
+ await app.locator('[data-act="g-add"]').click();
+ await expect(app.locator('.gitem')).toHaveCount(3);
+ await expect(app.locator('#gName')).toBeFocused();
+ expect(errors).toEqual([]);
+});
+
+test('trip month remains below the tabs while reading and changes in place across year boundaries',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#tab-honey').click();
+ await app.locator('[data-act="month"][data-m="12"]').click();
+ const picker=app.locator('#tripMonth');
+ await expect(picker).toHaveValue('12');
+ await app.locator('#tripStart').evaluate(el=>{
+   const w=el.ownerDocument.defaultView;
+   w.scrollTo(0,w.scrollY+el.getBoundingClientRect().top+150);
+ });
+ const pinned=()=>app.locator('.trip-month').evaluate(el=>{
+   const box=el.getBoundingClientRect(),tabs=el.ownerDocument.querySelector('.tabs').getBoundingClientRect();
+   return Math.abs(box.top-tabs.bottom)<2 && box.height<=54 && box.right<=innerWidth;
+ });
+ await expect.poll(pinned).toBe(true);
+ await app.locator('#tripNext').click();
+ await expect(picker).toHaveValue('1');
+ await expect(app.locator('[data-m="1"][data-act="month"]')).toHaveAttribute('aria-pressed','true');
+ await expect.poll(pinned).toBe(true);
+ await app.locator('#tripPrev').click();
+ await expect(picker).toHaveValue('12');
+ await picker.selectOption('7');
+ await expect(app.locator('#panel-honey .mhead')).toContainText('7월');
+ await expect(app.locator('.dests .dest').first()).toBeInViewport();
+ await app.locator('#tab-cal').click();
+ await app.locator('#tab-honey').click();
+ await expect(picker).toHaveValue('7');
+ expect(errors).toEqual([]);
+});
+
+test('calendar bar follows long lists, month chooser and task drafts are independent',async({page})=>{
+ const seed=structuredClone(SEED);
+ for(let i=0;i<20;i++)seed.custom['appt'+i]={title:'준비 '+i,date:'2026-10-15'};
+ const {app,errors}=await openApp(page,seed);
+ await app.locator('#navMain').click();
+ await app.locator('#addTitle').fill('방문 준비');
+ await app.locator('#addDate').fill('2026-12-01');
+ await app.locator('#tab-cal').click();
+ await expect(app.locator('#addTitle')).toHaveValue('');
+ await app.locator('#navMain').click();
+ await app.locator('#addTitle').fill('일정 초안');
+ await app.locator('#addDate').fill('2026-10-20');
+ await expect.poll(()=>app.locator('.cal-head').evaluate(e=>Math.abs(e.getBoundingClientRect().top-document.querySelector('.tabs').getBoundingClientRect().bottom))).toBeLessThan(2);
+ await app.locator('#tab-timeline').click();
+ await expect(app.locator('#addTitle')).toHaveValue('방문 준비');
+ await expect(app.locator('#addDate')).toHaveValue('2026-12-01');
+ await app.locator('#tab-cal').click();
+ await expect(app.locator('#addDate')).toHaveValue('2026-10-20');
+ await app.locator('#calChoose').click();
+ await app.locator('[data-year="1"]').click();
+ await app.locator('[data-pick-month="2"]').click();
+ await expect(app.locator('#calTitle')).toHaveText('2027년 2월');
+ await expect(app.locator('#addTitle')).toHaveValue('일정 초안');
+ await app.locator('#navIndex').click();
+ await app.locator('#goWedding').click();
+ await expect(app.locator('#addDate')).toHaveValue('2027-05-08');
+ expect(errors).toEqual([]);
+});
+
+test('navigation from a long guest list, a region change and a direct section jump',async({page})=>{
+ const seed=structuredClone(SEED);
+ for(let i=0;i<25;i++)seed.guests['test'+i]={name:'하객 '+i,side:'bride',group:'친구',count:1};
+ const {app,errors}=await openApp(page,seed);
+ await app.locator('#tab-guest').click();
+ await app.locator('#navMain').click();
+ await expect(app.locator('#gName')).toBeFocused();
+ await expect.poll(()=>app.locator('.guest-find').evaluate(e=>Math.abs(e.getBoundingClientRect().top-document.querySelector('.tabs').getBoundingClientRect().bottom))).toBeLessThan(2);
+ await app.locator('#gSearch').fill('김 하늘');
+ await expect(app.locator('.gitem')).toHaveCount(1);
+ await app.locator('#clearGuest').click();
+ await expect(app.locator('.gitem')).toHaveCount(27);
+ await app.locator('#tab-price').click();
+ await app.locator('#navRegion').selectOption('부산');
+ await expect(app.locator('#priceRegion')).toHaveValue('부산');
+ await app.locator('#tab-budget').click();
+ await app.locator('#navIndex').click();
+ await app.locator('#contentsBody button').filter({hasText:'식장 견적 추가'}).click();
+ await expect(app.locator('#qName')).toBeFocused();
+ await app.locator('#navSearch').click();
+ await expect(app.locator('#findInput')).toBeFocused();
+ expect(errors).toEqual([]);
+});
+
+test('index works in each tab and keeps sections accessible on mobile',async({page})=>{
+ const {app,errors}=await openApp(page);
+ for(const t of tabs){
+  await app.locator('#tab-'+t).click();
+  await app.locator('#navIndex').click();
+  const list=app.locator('#contentsDlg');
+  await expect(list).toBeVisible();
+  expect(await list.locator('button').count(),t).toBeGreaterThan(2);
+  expect(await list.evaluate(el=>el.scrollWidth<=el.clientWidth+1),t).toBe(true);
+  await app.locator('#closeContents').click();
+ }
  expect(errors).toEqual([]);
 });
