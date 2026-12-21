@@ -1760,7 +1760,7 @@ test('home shortcuts focus the field, keep budget drafts and support quick dates
  await app.locator('#marry-home').click();
  await app.locator('#homeSize').click();
  await expect(app.locator('#homeSize')).toHaveAttribute('aria-pressed','true');
- await expect(app.locator('html').evaluate(e=>e.scrollWidth<=innerWidth)).toBe(true);
+ expect(await app.locator('html').evaluate(e=>e.scrollWidth<=innerWidth)).toBe(true);
  await app.locator('[data-quick="teamTitle"]').click();
  await expect(app.locator('#teamTitle')).toBeFocused();
  await app.locator('[data-offset-day="1"]').click();
