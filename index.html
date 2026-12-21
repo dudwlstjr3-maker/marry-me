@@ -1633,6 +1633,53 @@ input[aria-invalid="true"]{outline:2px solid var(--rose)}
 .finish-notice,.home-head{flex-wrap:wrap;overflow-wrap:anywhere}
 #qAddForm label{min-width:0}
 
+.home-head #homeSize{margin-left:auto;padding:0 10px;color:var(--rose);border-radius:10px}
+#homeSize[aria-pressed=true]{background:var(--rose-fill);text-decoration:underline}
+.fast-start{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fast-start button,.date-picks button{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--ink);background:var(--surface);border:1px solid var(--panel-edge);border-radius:14px;min-height:48px;padding:10px 5px;font-size:16px;font-weight:600;line-height:1.45}
+.fast-start .wi{width:21px;height:21px;color:var(--rose)}
+.fast-start button:hover,.date-picks button:hover{background:var(--rose-fill);border-color:var(--rose)}
+.date-picks{display:flex;gap:6px;flex-wrap:wrap}
+.date-picks button{flex:1;min-width:60px;font-size:15px;min-height:44px;padding:6px}
+.entry-state,.reply-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:48px;font-size:15px;line-height:1.5;color:var(--pine);font-weight:600;overflow-wrap:anywhere}
+.entry-state button,.reply-strip button{flex:none;min-width:48px;min-height:44px}
+.entry-state span:empty:before{content:"이어서 여러 건을 입력할 수 있어요.";font-weight:400;color:var(--muted)}
+.reply{margin-top:16px}
+.reply h3{font-size:21px;margin:12px 0 8px}
+.reply .tip{font-size:15px;line-height:1.65}
+.reply-strip{position:sticky;top:var(--tabs-height);background:var(--mint);border-radius:12px;margin-top:12px;padding:4px 12px;z-index:3}
+.reply-strip .link{color:var(--pine)}
+.reply-list{list-style:none;padding:0;margin:6px 0}
+.reply-list li{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;border-bottom:1px solid var(--line);padding:12px 2px;scroll-margin-top:calc(var(--tabs-height) + 76px)}
+.reply-list b,.reply-list small{display:block;overflow-wrap:anywhere}
+.reply-list b{font-size:17px}
+.reply-list small{color:var(--muted);font-size:14px;margin-top:3px}
+.reply-list .btn{min-height:46px;min-width:54px;padding:6px 10px;font-size:16px}
+.reply-list [data-reply=yes]{color:var(--pine);background:var(--mint);border-color:var(--pine)}
+#panel-guest .gview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gview .mchip{padding:6px 3px}
+#bAddForm .field,#gAddForm .field{min-width:0;gap:5px;font-size:14px}
+#bAddForm input,#bAddForm select,#gAddForm input,#gAddForm select{width:100%;min-width:0;font-size:16px}
+#bAddForm,#gAddForm{align-items:end;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#bAddForm .nm,#gAddForm .nm{grid-column:1/-1;grid-row:1}
+#bAddForm button{grid-column:1/-1}
+#gAddForm button{grid-column:auto}
+@media(min-width:680px){
+ #bAddForm,#gAddForm{grid-template-columns:1.35fr 1fr 1fr auto}
+ #gAddForm{grid-template-columns:1.4fr 1fr 1.1fr 1fr auto}
+ #bAddForm .nm,#gAddForm .nm,#bAddForm button{grid-column:auto;grid-row:auto}
+}
+@media(max-width:640px){
+ .fast-start{gap:5px}
+ .fast-start button{flex-direction:column;gap:4px;font-size:14px;padding:10px 2px}
+ .fast-start button span{text-wrap:balance}
+ .reply-list li{gap:5px}
+ .reply-list .btn{padding:6px;min-width:48px}
+ .home .home-head{gap:4px}
+}
+.reading .fast-start button,.reading .reply-list small,.reading .reply-list b,.reading .reply-list .btn,.reading .entry-state,.reading .reply-strip,.reading .date-picks button{font-size:18px}
+@media(max-width:640px){.reading .fast-start{grid-template-columns:repeat(2,minmax(0,1fr))}.reading .fast-start button{flex-direction:row}}
+
 </style>
 </head>
 <body>
@@ -2430,7 +2477,7 @@ document.addEventListener('click', function(e){
     e.stopPropagation(); setHome(false); render();
     var hb = document.querySelector('[data-act="home-open"]'); if (hb) try { hb.focus({preventScroll:true}); } catch(e13){}
   } else if (act === 'home-tab') {
-    e.stopPropagation(); homeFrom = tapSelector(b); switchTab(b.getAttribute('data-v'));
+    e.stopPropagation(); homeFrom = tapSelector(b); if(b.dataset.v==='guest')ui.guestView='list'; switchTab(b.getAttribute('data-v'));
     /* 키보드로 열었을 때 초점이 페이지 처음으로 빠지지 않게, 열린 탭 단추로 옮겨요. */
     var ht = document.getElementById('tab-'+ui.tab); if (ht) try { ht.focus({preventScroll:true}); } catch(e14){}
   } else if (act === 'home-talk') {
@@ -2921,6 +2968,7 @@ function teamTasks(list){
       '<label class="field">할 일<input id="teamTitle" data-fk="team-title" maxlength="60" placeholder="예: 축가 음원 전달" value="'+esc(quickTask.title)+'"></label>'+
       '<label class="field">담당자'+ownerSelect('team-role',quickTask.role,'id="teamRole"')+'</label>'+
       '<label class="field">진행일<input type="date" id="teamDate" data-fk="team-date" value="'+esc(quickTask.date)+'"></label>'+
+      '<div class="date-picks" role="group" aria-label="진행일 빠른 선택"><button type="button" data-offset-day="0">오늘</button><button type="button" data-offset-day="1">내일</button><button type="button" data-offset-day="7">일주일 뒤</button></div>'+
       '<p class="tip" role="status" id="teamError"></p><button class="btn primary" type="button" data-team-action="add"'+dis()+'>일정에 추가</button></div>';
   }
   return h+'</section>';
@@ -3204,7 +3252,7 @@ document.addEventListener('click',function(e){
 
 function homeHTML(list){
   var t0 = today(), y = t0.getFullYear(), h = '<div class="home">';
-  h += '<div class="home-head"><h2 id="homeTitle">준비 현황</h2>'+(Store.readOnly?'':'<button class="btn" type="button" data-add-jump="teamTitle">+ 할 일</button>')+'<button class="link" type="button" data-act="home-close">홈 닫기</button></div>';
+  h+=homeTools();
   h+=dashboardHTML(list);
   /* 1. 다음 납부 */
   var due = upcomingBalances(), next = due[0], late = due.filter(function(x){ return x.days < 0; }).length;
@@ -4137,10 +4185,10 @@ function budgetHTML(){
   });
   if (!Store.readOnly) {
     h += '<div class="badd"><h3>항목 추가</h3><div id="bAddForm" class="addrow">' +
-      '<label class="sr" for="bAddCat">분류</label><select id="bAddCat" data-fk="bAddCat"'+dis()+'>' + BUDGET_CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('') + '</select>' +
-      '<label class="sr" for="bAddName">항목</label><input class="nm" type="text" id="bAddName" maxlength="40" placeholder="예: 부케" data-fk="badd-name"'+dis()+'>' +
-      '<label class="sr" for="bAddPlan">총비용(만원)</label><input type="text" inputmode="numeric" id="bAddPlan" placeholder="총비용(만원)" data-fk="badd-plan"'+dis()+'>' +
-      '<button class="btn primary" type="button" data-act="b-add"'+dis()+'>추가</button></div></div>';
+      '<label class="field">분류<select id="bAddCat" data-fk="bAddCat"'+dis()+'>' + BUDGET_CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('') + '</select></label>' +
+      '<label class="field nm">항목 이름<input type="text" id="bAddName" maxlength="40" placeholder="예: 부케" data-fk="badd-name"'+dis()+'></label>' +
+      '<label class="field">총비용 (만원)<input type="text" inputmode="numeric" id="bAddPlan" placeholder="총비용(만원)" data-fk="badd-plan"'+dis()+'></label>' +
+      '<button class="btn primary" type="button" data-act="b-add"'+dis()+'>추가</button></div>'+entryStatus('budget')+'</div>';
   }
   var bud = state.budget || {};
   return h + trashHTML('budget', '지운 예산 항목·견적', deletedOf(bud.custom, 'name', 'bcustom', '예산 항목').concat(deletedOf(bud.quotes, 'name', 'quote', '식장 견적')));
@@ -4792,8 +4840,8 @@ function guaranteeHeads(){
 }
 function guestHTML(){
   var sw = '<div class="months gview" role="group" aria-label="하객 화면">' +
-    [['list','명단'],['gift','축의금']].map(function(x){ return '<button class="mchip" type="button" aria-pressed="'+(ui.guestView === x[0] ? 'true' : 'false')+'" data-act="g-view" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('') + '</div>';
-  return sw + (ui.guestView === 'gift' ? giftHTML() : guestListHTML()) + trashHTML('guest', '지운 하객', deletedOf(state.guests, 'name', 'guest'));
+    [['list','명단'],['pending','참석 확인'],['gift','축의금']].map(function(x){ return '<button class="mchip" type="button" aria-pressed="'+(ui.guestView === x[0] ? 'true' : 'false')+'" data-act="g-view" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('') + '</div>';
+  return sw + (ui.guestView === 'gift' ? giftHTML() : ui.guestView==='pending'?replyHTML():guestListHTML()) + trashHTML('guest', '지운 하객', deletedOf(state.guests, 'name', 'guest'));
 }
 function guestSearchHTML(){ return '<input type="text" class="gsearch" id="gSearch" aria-label="하객 이름이나 메모 찾기" placeholder="하객 이름 또는 메모 검색" value="'+esc(ui.guestQuery)+'" data-fk="g-search">'; }
 function guestListHTML(){
@@ -4838,11 +4886,11 @@ function guestListHTML(){
     var sideOpts = G_SIDE.map(function(x){ return '<option value="'+x.v+'"'+(ui.addSide === x.v ? ' selected' : '')+'>'+x.t+'</option>'; }).join('');
     var groupOpts = G_GROUPS.map(function(x){ return '<option value="'+esc(x)+'"'+(ui.addGroup === x ? ' selected' : '')+'>'+esc(x)+'</option>'; }).join('');
     h += '<div class="badd"><h3>하객 추가</h3><div id="gAddForm" class="gadd">' +
-      '<label class="sr" for="gName">이름</label><input class="nm" type="text" id="gName" maxlength="30" placeholder="이름" data-fk="gadd-name"'+dis()+'>' +
-      '<label class="sr" for="gSide">측</label><select id="gSide" data-fk="gSide" data-gaddside="1"'+dis()+'>'+sideOpts+'</select>' +
-      '<label class="sr" for="gGroup">그룹</label><select id="gGroup" data-fk="gGroup" data-gaddgroup="1"'+dis()+'>'+groupOpts+'</select>' +
-      '<label class="sr" for="gCount">인원</label><input type="text" inputmode="numeric" id="gCount" placeholder="인원(기본 1)" data-fk="gadd-count"'+dis()+'>' +
-      '<button class="btn primary" type="button" data-act="g-add"'+dis()+'>추가</button></div>' +
+      '<label class="field nm">이름<input type="text" id="gName" maxlength="30" placeholder="이름" data-fk="gadd-name"'+dis()+'></label>' +
+      '<label class="field">구분<select id="gSide" data-fk="gSide" data-gaddside="1"'+dis()+'>'+sideOpts+'</select></label>' +
+      '<label class="field">관계<select id="gGroup" data-fk="gGroup" data-gaddgroup="1"'+dis()+'>'+groupOpts+'</select></label>' +
+      '<label class="field">본인 포함 인원<input type="text" inputmode="numeric" id="gCount" placeholder="인원(기본 1)" data-fk="gadd-count"'+dis()+'></label>' +
+      '<button class="btn primary" type="button" data-act="g-add"'+dis()+'>추가</button></div>' + entryStatus('guest') +
       '<details class="gbulk"><summary>여러 명 한 번에 추가</summary>' +
       '<p class="tip">이름을 줄바꿈이나 쉼표로 나눠 붙여 넣으세요. 위에서 고른 측·그룹으로 들어가요.</p>' +
       '<textarea id="gBulk" aria-label="한꺼번에 추가할 하객 이름" rows="4" placeholder="홍길동&#10;김철수, 이영희" data-fk="gadd-bulk"'+dis()+'></textarea>' +
@@ -4902,8 +4950,9 @@ function giftHTML(){
 function doGiftAdd(){
   var n = document.getElementById('gfName'), name = n.value.trim();
   if (!name) { n.focus(); return; }
-  var a = document.getElementById('gfAmt').value.replace(/[^0-9]/g, '');
-  ui.addSide = document.getElementById('gfSide').value;
+  var a=moneyDigits(document.getElementById('gfAmt'),'만원');if(a===null)return;
+  delete inputDrafts.gfAmt;delete inputDrafts.gfName;ui.guestQuery='';
+  ui.addSide = document.getElementById('gfSide').value;if(ui.guestSide!=='all')ui.guestSide=ui.addSide;
   commit(gPatch(newGuestId(), {name:name, side:ui.addSide, group:'기타', count:1, gift: a === '' ? '' : Number(a), giftOnly:true, created:Date.now()}));
   var again = document.getElementById('gfName'); if (again) again.focus();
 }
@@ -4949,6 +4998,17 @@ function doGuestAdd(){
   if (!name) { n.focus(); return; }
   var c=moneyDigits(document.getElementById('gCount'),'명');if(c===null)return;
   ui.addSide = document.getElementById('gSide').value; ui.addGroup = document.getElementById('gGroup').value;
+  var groupKey=JSON.stringify([name,ui.addSide,ui.addGroup,c]);
+  if(sameGuest!==groupKey && guestRows().some(function(g){
+    return !g.giftOnly&&g.side===ui.addSide&&g.name.replace(/\s/g,'')===name.replace(/\s/g,'');
+  })){
+    sameGuest=groupKey;
+    document.getElementById('guestFeedback').textContent=lbl(G_SIDE,ui.addSide)+'에 같은 이름이 있어요. 동명이인이면 추가를 한 번 더 누르세요.';
+    n.focus();return;
+  }
+  if(c!==''&&Number(c)<1){document.getElementById('guestFeedback').textContent='본인을 포함해 1명 이상 입력하세요.';return;}
+  sameGuest='';
+  entryFeedback.guest=name+' · '+lbl(G_SIDE,ui.addSide)+' '+(c||1)+'명 추가됨';
   delete inputDrafts.gName;delete inputDrafts.gCount;ui.guestQuery='';
   if(ui.guestSide!=='all')ui.guestSide=ui.addSide;
   commit(gPatch(newGuestId(), {name:name, side:ui.addSide, group:ui.addGroup, count: c === '' ? 1 : Math.max(1, Number(c)), created:Date.now()}));
@@ -4963,6 +5023,7 @@ function doGuestBulk(){
   }
   if (!names.length) { t.focus(); return; }
   ui.addSide = document.getElementById('gSide').value; ui.addGroup = document.getElementById('gGroup').value;
+  entryFeedback.guest=lbl(G_SIDE,ui.addSide)+' '+names.length+'명 추가됨';
   delete inputDrafts.gBulk;ui.guestQuery='';
   if(ui.guestSide!=='all')ui.guestSide=ui.addSide;
   var p = {guests:{}}, now = Date.now();
@@ -5349,7 +5410,7 @@ document.addEventListener('input', function(e){
     if (renameGroup) { renameGroup.rawName = t.value; commit(pricePlanPatch([renameGroup]), {render:false, delay:600}); }
   } else if (t.matches('input[data-gf]')) {
     var gk = t.getAttribute('data-gf'), gv = t.value;
-    if (gk === 'count' || gk === 'gift') { var gd = gv.replace(/[^0-9]/g, ''); if (gd !== gv) t.value = gd; gv = gd === '' ? '' : Number(gd); }
+    if (gk === 'count' || gk === 'gift') { var gd=moneyDigits(t,gk==='gift'?'만원':'명');if(gd===null)return; gv = gd === '' ? '' : Number(gd); }
     var go = {}; go[gk] = gv; commit(gPatch(t.getAttribute('data-id'), go), {delay:600});
   } else if (t.matches('textarea[data-gmemo]')) {
     commit(gPatch(t.getAttribute('data-gmemo'), {memo: t.value}), {render:false, delay:700});
@@ -5447,10 +5508,13 @@ function doTaskAdd(){
 function doBudgetAdd(){
   var bn = document.getElementById('bAddName'), bp = document.getElementById('bAddPlan');
   var name = bn.value.trim(); if (!name) { bn.focus(); return; }
-  var pv = bp.value.replace(/[^0-9]/g, '');
+  var pv=moneyDigits(bp,'만원');if(pv===null){bp.focus();return;}
   var bid = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   var bp2 = {budget:{custom:{}}}; bp2.budget.custom[bid] = {cat: document.getElementById('bAddCat').value, name: name, plan: pv === '' ? '' : Number(pv), created: Date.now()};
+  delete inputDrafts.bAddName;delete inputDrafts.bAddPlan;
+  entryFeedback.budget=name+' · '+(pv===''?'금액 미정':wonText(Number(pv)*10000))+' 추가됨';
   commit(bp2);
+  var nextName=document.getElementById('bAddName');if(nextName)nextName.focus();
 }
 function doQuoteAdd(){
   var qn = document.getElementById('qName');
@@ -6224,6 +6288,7 @@ document.addEventListener('keydown',function(e){
 });
 function setReading(on){
   document.documentElement.classList.toggle('reading',on);
+  var direct=document.getElementById('homeSize');if(direct)direct.setAttribute('aria-pressed',String(on));
   document.getElementById('readMode').setAttribute('aria-pressed',String(on));
 }
 setReading(lsGet('wd-reading')==='1');
@@ -6304,7 +6369,7 @@ function quoteEstimate(){
    (values.qHall===''?'입력 합계 (대관료 미정)':'예상 합계')+'  '+wonText(amount);
   return !bad&&Number.isSafeInteger(amount);
 }
-var draftIds=['qName','qArea','qHeads','qUnit','qHall','qExtra','gName','gCount','gBulk'];
+var draftIds=['qName','qArea','qHeads','qUnit','qHall','qExtra','gName','gCount','gBulk','bAddName','bAddCat','bAddPlan','gfName','gfAmt'];
 document.addEventListener('input',function(e){
   var t=e.target;
   if(t.id==='addTitle' && ui.tab==='cal')ui.calDraft=t.value;
@@ -6337,6 +6402,108 @@ if(localPreview()){
   back.parentNode.insertBefore(back,document.getElementById('cloudSec'));
   back.after(document.getElementById('shareMsg'));
 }
+
+
+/* 매일 쓰는 입력과 참석 확인 */
+var lastReply=null, entryFeedback={}, sameGuest='';
+function homeTools(){
+  var h='<div class="home-head"><h2 id="homeTitle">준비 현황</h2><button id="homeSize" class="link" type="button" aria-pressed="'+document.documentElement.classList.contains('reading')+'">큰 글씨</button><button class="link" type="button" data-act="home-close">홈 닫기</button></div>';
+  if(Store.readOnly)return h;
+  var actions=[['teamTitle','timeline','할 일 추가'],['gName','guest','하객 추가'],['bAddName','budget','예산 추가'],['pending','cal','참석 확인']];
+  return h+'<div class="fast-start" role="group" aria-label="자주 쓰는 작업">'+actions.map(function(a){
+    return '<button type="button" data-quick="'+a[0]+'"'+dis()+'>'+weddingIcon(a[1])+'<span>'+a[2]+'</span></button>';
+  }).join('')+'</div>';
+}
+function startEntry(key){
+  if(dis())return;
+  if(key==='teamTitle'){
+    if(!quickTask.open)document.querySelector('[data-team-action="toggle"]').click();
+  }else if(key==='bAddName')switchTab('budget');
+  else{
+    ui.guestView=key==='pending'?'pending':'list';
+    if(key==='pending'){ui.guestQuery='';ui.guestSide='all';}
+    switchTab('guest');
+  }
+  if(key==='pending'){
+    window.scrollTo(0,panelTopScroll());
+    document.getElementById('replyTitle').focus({preventScroll:true});
+  }else jumpTo(document.getElementById(key));
+}
+function entryStatus(key){
+  return '<div class="entry-state"><span role="status" id="'+key+'Feedback">'+esc(entryFeedback[key]||'')+'</span><button class="link" type="button" data-back-home>홈으로</button></div>';
+}
+function pendingGuest(r){return !r.giftOnly && r.attend!=='yes' && r.attend!=='no';}
+function replyHTML(){
+  var all=guestRows(), stat=guestStats(all), pending=all.filter(pendingGuest);
+  var q=ui.guestQuery.replace(/\s/g,'').toLowerCase();
+  var shown=pending.filter(function(r){
+    return (ui.guestSide==='all'||r.side===ui.guestSide) && (!q||(r.name+' '+r.memo).replace(/\s/g,'').toLowerCase().includes(q));
+  });
+  var h='<section class="reply"><h3 id="replyTitle" tabindex="-1">참석 미정 '+stat.unknown+'명</h3>'+
+    '<p class="tip">참석 '+stat.yes+'명 · 불참 '+stat.no+'명<br>표시된 인원 전체에 적용돼요. 일부만 참석하면 명단에서 인원을 먼저 수정하세요.</p>'+
+    '<div class="months gfilter" role="group" aria-label="미정 하객 범위">'+[['all','전체'],['groom','신랑 쪽'],['bride','신부 쪽']].map(function(a){
+      return '<button class="mchip" type="button" data-act="g-side" data-v="'+a[0]+'" aria-pressed="'+(ui.guestSide===a[0])+'">'+a[1]+'</button>';
+    }).join('')+'</div>'+guestSearchHTML();
+  var recent=lastReply && all.find(function(g){return g.id===lastReply.id && g.attend===lastReply.choice;});
+  h+='<div class="reply-strip" role="status"><span>'+(recent?esc(recent.name)+' · '+recent.count+'명 '+(recent.attend==='yes'?'참석':'불참'):'미정 '+shown.length+'건')+'</span>'+
+    (recent?'<button class="link" type="button" id="undoReply"'+dis()+'>되돌리기</button>':'<button type="button" class="link" data-back-home>홈으로</button>')+'</div>';
+  if(!shown.length){
+    h+='<p class="tip">'+(!stat.people?'아직 등록된 하객이 없어요.':!pending.length?'모든 하객의 참석 여부를 확인했어요.':'이 조건에 맞는 미정 하객이 없어요.')+'</p>'+
+      (pending.length?'<button class="btn" type="button" id="replyClear">조건 지우기</button> ':'')+
+      '<button class="btn" type="button" data-act="g-view" data-v="list" id="replyList">명단 보기</button>';
+  }
+  h+='<ul class="reply-list">'+shown.map(function(g){
+    var name=esc(g.name);
+    return '<li><div><b>'+name+' · '+g.count+'명</b><small>'+esc(lbl(G_SIDE,g.side))+' · '+esc(g.group)+'</small></div>'+
+      [['yes','참석'],['no','불참']].map(function(opt){
+        return '<button type="button" class="btn" data-reply="'+opt[0]+'" data-person="'+esc(g.id)+'" aria-label="'+name+' '+g.count+'명 '+opt[1]+'"'+dis()+'>'+opt[1]+'</button>';
+      }).join('')+'</li>';
+  }).join('')+'</ul>';
+  return h+'</section>';
+}
+function recordReply(id,choice){
+  if(dis() || !['yes','no'].includes(choice))return;
+  var row=state.guests && Object.prototype.hasOwnProperty.call(state.guests,id) && state.guests[id];
+  if(!row||row.deleted||!pendingGuest(row))return;
+  lastReply={id:id,choice:choice,before:row.attend||''};
+  commit(gPatch(id,{attend:choice}));
+}
+function undoReply(){
+  if(dis()||!lastReply)return;
+  var saved=lastReply, row=state.guests && state.guests[saved.id];
+  lastReply=null;
+  if(row&&!row.deleted&&row.attend===saved.choice)commit(gPatch(saved.id,{attend:saved.before}));
+  else render();
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');
+  if(!b||b.disabled)return;
+  if(b.id==='homeSize')document.getElementById('readMode').click();
+  else if(b.hasAttribute('data-back-home'))document.getElementById('marry-home').click();
+  else if(b.dataset.quick)startEntry(b.dataset.quick);
+  else if(b.hasAttribute('data-offset-day')){
+    quickTask.date=ymd(addDays(today(),Number(b.dataset.offsetDay)));
+    document.getElementById('teamDate').value=quickTask.date;
+    document.getElementById('teamError').textContent='';
+  }else if(b.dataset.reply){
+    var index=Array.from(document.querySelectorAll('[data-reply="yes"]')).indexOf(b.parentNode.querySelector('[data-reply="yes"]'));
+    recordReply(b.dataset.person,b.dataset.reply);
+    var next=document.querySelectorAll('[data-reply="yes"]')[index];
+    var target=next?next.parentNode.querySelector('[data-reply="'+b.dataset.reply+'"]'):document.getElementById('undoReply');
+    if(target)target.focus({preventScroll:true});
+  }else if(b.id==='undoReply'){
+    undoReply();
+    document.getElementById('replyTitle').focus({preventScroll:true});
+  }else if(b.id==='replyClear'){ui.guestSide='all';ui.guestQuery='';render();}
+});
+document.addEventListener('input',function(e){
+  if(['gName','gSide','gGroup','gCount'].includes(e.target.id)){
+    sameGuest='';
+    var feedback=document.getElementById('guestFeedback');
+    if(feedback)feedback.textContent='';
+    entryFeedback.guest='';
+  }
+});
 
 
 render();

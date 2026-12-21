@@ -1754,3 +1754,61 @@ test('desktop opens the single offline file with no local server',async({page})=
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect(errors).toEqual([]);
 });
+
+test('home shortcuts focus the field, keep budget drafts and support quick dates',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('#homeSize').click();
+ await expect(app.locator('#homeSize')).toHaveAttribute('aria-pressed','true');
+ await expect(app.locator('html').evaluate(e=>e.scrollWidth<=innerWidth)).toBe(true);
+ await app.locator('[data-quick="teamTitle"]').click();
+ await expect(app.locator('#teamTitle')).toBeFocused();
+ await app.locator('[data-offset-day="1"]').click();
+ await expect(app.locator('#teamDate')).toHaveValue('2026-10-07');
+ await app.locator('[data-quick="bAddName"]').click();
+ await expect(app.locator('#bAddName')).toBeFocused();
+ await app.locator('#bAddName').fill('예식 소품');
+ await app.locator('#bAddPlan').fill('250,000원');
+ await app.locator('#tab-cal').click();
+ await app.locator('#tab-budget').click();
+ await expect(app.locator('#bAddName')).toHaveValue('예식 소품');
+ await app.locator('#bAddPlan').press('Enter');
+ await expect(app.locator('#budgetFeedback')).toContainText('250,000원');
+ await expect.poll(async()=>Object.values((await stored(app)).budget.custom)[0]?.plan).toBe(25);
+ await app.locator('#panel-budget [data-back-home]').click();
+ await expect(app.locator('#homeTitle')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('unfinished replies can be processed in one tap and undone without moving other guests',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('[data-quick="pending"]').click();
+ await expect(app.locator('.reply-list li')).toHaveCount(1);
+ await expect(app.locator('.reply-list li')).toContainText('이수진');
+ await app.locator('[data-reply="yes"]').click();
+ await expect(app.locator('#replyTitle')).toHaveText('참석 미정 0명');
+ await app.locator('#undoReply').click();
+ await expect(app.locator('#replyTitle')).toHaveText('참석 미정 1명');
+ await app.locator('[data-reply="no"]').click();
+ await expect.poll(async()=> (await stored(app)).guests.g2.attend).toBe('no');
+ expect((await stored(app)).guests.g1.attend).toBe('yes');
+ await app.locator('#replyList').click();
+ await expect(app.locator('.gitem')).toHaveCount(2);
+ expect(errors).toEqual([]);
+});
+
+test('warn before adding another guest of the same name and side, preserve intentional namesakes',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('[data-quick="gName"]').click();
+ await expect(app.locator('#gName')).toBeFocused();
+ await app.locator('#gName').fill('김하늘');
+ await app.locator('#gName').press('Enter');
+ await expect(app.locator('#guestFeedback')).toContainText('동명이인');
+ await expect(app.locator('.gitem')).toHaveCount(2);
+ await app.locator('[data-act="g-add"]').click();
+ await expect(app.locator('.gitem')).toHaveCount(3);
+ await expect(app.locator('#gName')).toBeFocused();
+ expect(errors).toEqual([]);
+});
