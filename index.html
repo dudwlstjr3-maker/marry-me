@@ -1682,6 +1682,24 @@ input[aria-invalid="true"]{outline:2px solid var(--rose)}
 
 
 /* 여행지를 읽는 동안에도 월을 바꿀 수 있게 메뉴 바로 아래에 둡니다. */
+.journey{margin:12px 0 28px;padding:clamp(12px,3vw,24px);background:var(--surface);border:1px solid var(--panel-edge);border-radius:20px;scroll-margin-top:calc(var(--tabs-height) + 20px)}
+.journey h3,.journey h4{margin:0 0 12px;color:var(--ink)}
+.journey h4{margin-top:20px}
+.journey p{margin:10px 0 6px;font-size:14px;color:var(--muted);line-height:1.65;flex-basis:100%}
+.journey label{display:grid;gap:5px;min-width:0;color:var(--ink);font-size:14px;font-weight:600}
+.journey input,.journey select{box-sizing:border-box;width:100%;min-width:0;height:44px;font-size:16px;padding:6px 8px;border:1px solid var(--field-line);border-radius:10px;background:var(--field-bg);color:var(--ink)}
+.jr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.jr-nav{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;margin:14px 0}
+.jr-nav select{text-align:center;font-weight:700}
+.journey button,.jr-links a,.jr-leg a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;box-sizing:border-box;border:none;border-radius:10px;padding:8px 12px;font:600 15px/1.5 var(--sans);cursor:pointer;text-decoration:none;color:var(--rose);background:var(--rose-fill);overflow-wrap:anywhere}
+.journey button:disabled{opacity:.4;cursor:default}
+.jr-nav button{font-size:22px;padding:0}
+.jr-links,.jr-leg{display:flex;gap:6px;flex-wrap:wrap}
+.jr-leg{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;align-items:center}
+.jr-leg strong{flex:1 1 180px;overflow-wrap:anywhere;font-size:15px}
+.jr-leg a{font-size:14px;padding:6px 10px}
+@media(max-width:620px){.jr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jr-grid:not(.jr-stops) label:first-child,.jr-leg strong{grid-column:1/-1;flex-basis:100%}.journey input[type=date]{padding:3px;font-size:14px}}
+@media(max-width:370px){.jr-grid{grid-template-columns:minmax(0,1fr)}}
 .trip-month{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--tabs-height));z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--surface);border-bottom:1px solid var(--panel-edge);box-shadow:0 3px 10px var(--shadow);border-radius:0 0 12px 12px;padding:2px 4px}
 .trip-month .mhead{font:600 16px/1.35 var(--sans);color:var(--ink);margin:0 0 0 8px;letter-spacing:-.025em}
 .trip-pick{display:flex;align-items:center;flex:none;gap:2px}
@@ -3351,7 +3369,7 @@ function homeHTML(list){
   h += '</section>';
   /* 4. 준비 가이드: 이름 그대로 */
   h += '<section class="home-card" aria-labelledby="homeGuideH"><h3 id="homeGuideH">준비 가이드</h3><ul class="home-list">' +
-    '<li><button class="home-go" type="button" data-act="home-tab" data-v="honey"><span>신혼여행</span><small>떠나는 달에 맞는 여행지와 날씨</small></button></li>' +
+    '<li><button class="home-go" type="button" data-act="home-tab" data-v="honey"><span>신혼여행</span><small>여행 일정 · 동선 · 맛집 찾기</small></button></li>' +
     '<li><button class="home-go" type="button" data-act="home-tab" data-v="know"><span>알아둘 것</span><small>혼인신고 시기, 결혼세액공제(2026년 12월 31일 신고분까지), 신혼부부 대출</small></button></li>' +
     '<li><button class="home-go" type="button" data-act="home-tab" data-v="price"><span>가격 비교</span><small>지역 시세와 비교안</small></button></li></ul></section>';
   return h + '</div>';
@@ -4866,11 +4884,133 @@ document.addEventListener('click',function(e){
 document.addEventListener('change',function(e){
   if(e.target.id==='tripMonth')changeTripMonth(e.target,Number(e.target.value));
 });
+// 신혼여행 일정은 다른 준비 항목과 같은 저장소에 일차별로 기록한다.
+var journeySlots=['출발지','오전','점심','오후','저녁','도착지'];
+function journeyView(){
+  var p=state.journey||{}, first=parseYMD(p.start), last=parseYMD(p.end);
+  var count=first&&last ? diffDays(last,first)+1 : 1;
+  var day=Math.max(1,Math.min(count,Number(ui.journeyDay||lsGet('wd-journey-day'))||1));
+  if(count>366)day=1;
+  var d=p['day'+day]||{}, city=(d.city||'').trim()||(p.base||'').trim();
+  var dest=Object.keys(DEST).map(function(k){return DEST[k];}).find(function(t){return t.n===city;});
+  return {p:p,d:d,first:first,count:count,day:day,city:city,dest:dest};
+}
+function journeyMap(q,label){
+  return a('https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(q),esc(label));
+}
+function journeyLinks(v){
+  var city=v.city,d=v.d,anchor=(d.s0||'').trim(), area=(city+' '+(d.near||'').trim()).trim();
+  if(!area)area=anchor;
+  var h='';
+  if(area){
+    h+=journeyMap(area+' '+((d.food||'').trim()||'맛집'),'맛집 찾기')+journeyMap(area+' 카페','카페')+journeyMap(area+' 관광 명소','명소');
+    if(anchor)h+=journeyMap(anchor+' '+((d.food||'').trim()||'맛집'),'출발지 근처 식당');
+    h+=a('https://www.google.com/search?q='+encodeURIComponent(area+' '+(v.first?(addDays(v.first,v.day-1).getMonth()+1)+'월 ':'')+'하루 여행 코스'),'하루 코스 검색');
+  }
+  return h;
+}
+function journeyRoute(v){
+  var h='',prev='',prevLabel='',d=v.d;
+  journeySlots.forEach(function(label,i){
+    var place=(d['s'+i]||'').trim();
+    if(!place)return;
+    var q=(i===0||i===5||!v.city||place.indexOf(v.city)>=0?'':v.city+' ')+place;
+    if(prev&&prev!==q){
+      var url='https://www.google.com/maps/dir/?api=1&amp;origin='+encodeURIComponent(prev)+'&amp;destination='+encodeURIComponent(q)+'&amp;travelmode=';
+      h+='<div class="jr-leg"><strong>'+esc(prevLabel+' → '+place)+'</strong>'+a(url+'transit','대중교통')+a(url+'walking','도보')+a(url+'driving','차량')+'</div>';
+    }
+    prev=q;prevLabel=place;
+  });
+  return h||'<p>장소를 두 곳 이상 적으면 이동 구간별로 길찾기가 열려요.</p>';
+}
+function journeySuggestions(v){
+  var city=v.city, d=v.d, h='';
+  if(!city)return '';
+  var presets={
+    '삿포로':[['오도리 공원','니조 시장','다누키코지 상점가','스스키노'],['홋카이도 신궁','삿포로 장외시장','시로이 고이비토 파크','삿포로역']],
+    '비에이':[['비에이역','비에이역','청의 호수','흰수염 폭포']],
+    '조잔케이':[['조잔케이 신사','조잔케이 온천','후타미 공원','조잔케이 온천']],
+    '도쿄':[['센소지','아사쿠사','도쿄 스카이트리','오시아게역'],['메이지 신궁','하라주쿠','오모테산도','시부야역'],['쓰키지 장외시장','긴자','히비야 공원','유라쿠초역']],
+    '오사카':[['오사카성','구로몬 시장','신사이바시','도톤보리']],
+    '교토':[['기요미즈데라','니넨자카','야사카 신사','기온']]
+  };
+  var choices=Object.prototype.hasOwnProperty.call(presets,city)?presets[city]:[];
+  var ideas=v.dest?v.dest.see.split(', '):[];
+  if(choices.length && [1,2,3,4].some(function(i){return !(d['s'+i]||'').trim();})){
+    h+='<p>추천 동선 · 빈 시간대만 채워요. 식사는 해당 지역에서 골라 주세요.</p>';
+    choices.forEach(function(list,j){h+='<button type="button" data-jcourse="'+esc(JSON.stringify(list))+'">'+esc(list.join(' → '))+'</button>';});
+  }else if(ideas.length){
+    h+='<p>가볼 만한 곳</p>'+ideas.map(function(x){return journeyMap(city+' '+x,x);}).join('');
+  }
+  var foods=v.dest?v.dest.eat.split(', '):city==='도쿄'?['우설','스시 오마카세','라멘','야키토리']:['현지 음식','브런치','디저트'];
+  return h+'<p>메뉴별 식당 검색</p>'+foods.map(function(x){return journeyMap(city+' '+(d.near||'')+' '+x,x);}).join('');
+}
+function journeyHTML(){
+  var v=journeyView(),p=v.p,d=v.d;
+  function field(key,label,ph,root,type){
+    return '<label>'+label+'<input type="'+(type||'text')+'" data-jfield="'+key+'" data-fk="jr-'+key+'" maxlength="120" placeholder="'+esc(ph)+'" value="'+esc((root?p:d)[key]||'')+'"></label>';
+  }
+  var h='<section class="journey" id="journey"><h3>우리 여행 일정</h3><div class="jr-grid">'+field('base','기본 여행지','도시 이름',true)+field('start','출발일','',true,'date')+field('end','귀국일','',true,'date')+'</div>';
+  if(v.count<1||v.count>366)return h+'<p role="alert">출발일부터 귀국일까지 1~366일 사이로 선택해 주세요. 기존 일정은 유지돼요.</p></section>';
+  h+='<div class="jr-nav"><button type="button" data-jstep="-1" aria-label="전날" '+(v.day===1?'disabled':'')+'>‹</button><select aria-label="여행 일차" data-fk="jr-day" id="jr-day">';
+  for(var i=1;i<=v.count;i++)h+='<option value="'+i+'" '+(i===v.day?'selected':'')+'>'+i+'일차'+(v.first?' · '+fmtShort(addDays(v.first,i-1),v.first.getFullYear()):'')+'</option>';
+  h+='</select><button type="button" data-jstep="1" aria-label="다음 날" '+(v.day===v.count?'disabled':'')+'>›</button></div>';
+  if(!p.start||!p.end)h+='<p>출발일과 귀국일을 정하면 날짜별로 계획할 수 있어요.</p>';
+  h+='<div class="jr-grid">'+field('city','이날의 도시','기본 여행지 사용')+field('near','동네·역','예: 긴자역')+field('food','먹고 싶은 메뉴','예: 스시')+'</div><div class="jr-links" id="jr-links">'+journeyLinks(v)+'</div><div class="jr-links" id="jr-ideas">'+journeySuggestions(v)+'</div>';
+  h+='<h4>방문 순서</h4><div class="jr-grid jr-stops">';
+  journeySlots.forEach(function(label,i){h+=field('s'+i,label,i===0?'숙소·공항 이름':i===5?'숙소·다음 도시':'장소 또는 식당 이름');});
+  h+='</div>'+field('memo','예약 시간과 메모','예: 18시 30분 식사 예약')+'<div id="jr-route">'+journeyRoute(v)+'</div>';
+  return h+'<p>길찾기와 검색은 새 창에서 열려요. 영업시간과 실제 이동 시간은 지도에서 확인하세요.</p></section>';
+}
+function journeySave(fields,root,redraw){
+  var patch={};
+  if(root)patch=fields;else patch['day'+journeyView().day]=fields;
+  commit({journey:patch},{render:redraw});
+  if(!redraw && !('memo' in fields)){
+    var v=journeyView();
+    if(!document.getElementById('jr-links'))return;
+    document.getElementById('jr-links').innerHTML=journeyLinks(v);
+    document.getElementById('jr-ideas').innerHTML=journeySuggestions(v);
+    document.getElementById('jr-route').innerHTML=journeyRoute(v);
+  }
+}
+function journeySelect(n){
+  ui.journeyDay=n;lsSet('wd-journey-day',String(n));render();
+}
+document.addEventListener('input',function(e){
+  var el=e.target,key=el.dataset.jfield;
+  if(!key||el.type==='date')return;
+  var f={};f[key]=el.value;
+  journeySave(f,key==='base',false);
+});
+document.addEventListener('change',function(e){
+  var el=e.target,key=el.dataset.jfield;
+  if(el.id==='jr-day')journeySelect(Number(el.value));
+  if(key==='start'||key==='end'){
+    var f={};f[key]=el.value;journeySave(f,true,true);
+  }
+});
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-jstep],[data-jdest],[data-jcourse]');
+  if(!b)return;
+  if(b.dataset.jstep){journeySelect(journeyView().day+Number(b.dataset.jstep));return;}
+  var v=journeyView();
+  if(b.dataset.jdest){
+    if(v.p.base||v.d.city)journeySave({city:b.dataset.jdest},false,true);
+    else journeySave({base:b.dataset.jdest},true,true);
+    document.getElementById('journey').scrollIntoView({block:'start'});
+  }else{
+    var f={};
+    JSON.parse(b.dataset.jcourse).forEach(function(x,i){var k='s'+(i+1);if(!String(v.d[k]||'').trim())f[k]=x;});
+    if(!isEmpty(f))journeySave(f,false,true);
+    document.querySelector('[data-jfield="s1"]').scrollIntoView({block:'center'});
+  }
+});
 function honeyHTML(){
   var wd = parseYMD(state.weddingDate);
   var wm = wd ? wd.getMonth() + 1 : 0;
   var m = ui.honeyMonth || wm || (today().getMonth() + 1);
-  var h = '<p class="basis">대표적인 날씨 흐름 기준이에요. 비행시간은 인천 출발 편도 대략치라 항공사·경유지·계절에 따라 달라요. 입국 조건과 안전 정보는 출발 전에 외교부 해외안전여행에서 확인하세요.</p>';
+  var h = journeyHTML()+'<p class="basis">대표적인 날씨 흐름 기준이에요. 비행시간은 인천 출발 편도 대략치라 항공사·경유지·계절에 따라 달라요. 입국 조건과 안전 정보는 출발 전에 외교부 해외안전여행에서 확인하세요.</p>';
   h += '<div class="months" role="group" aria-label="떠나는 달">';
   for (var i = 1; i <= 12; i++) {
     h += '<button class="mchip'+(i === wm ? ' wed' : '')+'" type="button" aria-pressed="'+(i === m ? 'true' : 'false')+'" data-act="month" data-m="'+i+'">'+i+'월'+(i === wm ? ' (결혼식)' : '')+'</button>';
@@ -4885,7 +5025,7 @@ function honeyHTML(){
       '<p>'+esc(x[1])+'</p>' +
       '<p class="spot"><b>명소</b>'+esc(t.see)+'</p>' +
       '<p class="spot"><b>먹거리</b>'+esc(t.eat)+'</p>' +
-      '<p class="note">'+esc(x[2])+'</p></li>';
+      '<p class="note">'+esc(x[2])+'</p><button type="button" class="btn" data-jdest="'+esc(t.n)+'">이 여행지로 일정 짜기</button></li>';
   });
   h += '</ul>';
   if (d.avoid) h += '<p class="avoid">이 달엔 피하면 좋은 곳: '+esc(d.avoid)+'</p>';
@@ -6315,7 +6455,7 @@ var quickLinks=[
   ['gift','축의금','장부와 감사 인사'],['price','가격 비교','지역별 견적과 비교안'],
   ['hall','웨딩홀 계약 체크','보증 인원과 마감일'],['meal','식대 시뮬레이션','참석률별 예상 식대'],
   ['run','예식 당일 진행표','식순과 음악'],['bill','웨딩홀 당일 정산','식권과 잔액'],
-  ['honey','신혼여행','월별 여행지'],['talk','둘이 정할 것','대화 주제와 메모'],['know','알아둘 것','준비 가이드']
+  ['honey','신혼여행','일정과 월별 여행지'],['talk','둘이 정할 것','대화 주제와 메모'],['know','알아둘 것','준비 가이드']
 ];
 function findMatches(raw){
   var norm=function(t){return String(t||'').replace(/\s/g,'').toLowerCase();};
