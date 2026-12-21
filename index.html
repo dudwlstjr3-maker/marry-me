@@ -1693,6 +1693,42 @@ input[aria-invalid="true"]{outline:2px solid var(--rose)}
 #tripPrev .wi{transform:rotate(180deg)}
 #tripStart{height:0;margin-top:16px}
 .reading .trip-month .mhead,.reading .trip-pick select{font-size:18px}
+/* 화면에 남는 빠른 이동과 입력 */
+#shortcuts{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1.2fr) 64px;align-items:center;max-width:850px;margin:auto;gap:4px;padding:3px 8px;border-top:1px solid var(--panel-edge);background:var(--surface)}
+#shortcuts button,#shortcuts select{display:flex;justify-content:center;align-items:center;gap:4px;min-width:44px;min-height:44px;line-height:1.25;font-size:14px;font-weight:600;border:0;border-radius:10px;background:var(--surface);color:var(--ink);padding:4px;cursor:pointer}
+#shortcuts .wi{width:17px;height:17px}
+#shortcuts #navIndex{background:var(--shell)}
+#shortcuts #navMain,#shortcuts #navRegion{color:var(--rose);background:var(--rose-fill)}
+#shortcuts #navRegion{display:block;font-size:16px;width:100%;text-align:center}
+#shortcuts button:hover{color:var(--rose);background:var(--rose-fill)}
+#contentsDlg{width:min(480px,calc(100vw - 20px));max-height:78vh;max-height:78dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--panel-edge);border-radius:20px;padding:0 16px 16px}
+#contentsDlg .find-top{position:sticky;top:0;z-index:1;background:var(--surface);padding:12px 0;border-bottom:1px solid var(--line)}
+#contentsTitle{font-size:20px;margin:0}
+.jump-entry{display:flex;align-items:center;justify-content:space-between;min-height:52px;width:100%;font-size:16px;text-align:left;padding:10px 6px;gap:8px;line-height:1.5;background:var(--surface);color:var(--ink);border:0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.jump-entry:hover,.jump-entry:focus-visible{background:var(--rose-fill)}
+.jump-entry .wi{width:16px;height:16px;flex:none}
+.year-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.year-row button{min-width:44px;font-size:20px}
+.month-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-block:14px}
+.month-choices button{background:var(--shell);color:var(--ink);border:1px solid var(--panel-edge);min-height:48px;font-size:16px;border-radius:10px}
+.month-choices button[aria-pressed=true]{background:var(--badge);color:var(--hero-white)}
+.cal-head,.guest-find{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--tabs-height));background:var(--surface);border-radius:0 0 12px 12px;z-index:3;box-shadow:0 2px 12px var(--shadow);padding:4px}
+.cal-head .btn{padding:4px 8px;min-width:44px;height:44px}
+.cal-head #calTitle{font-size:17px;white-space:normal;line-height:1.25}
+.cal-head #calTitle button{font:inherit;min-height:44px;min-width:44px;background:transparent;border:none;color:var(--rose);padding:0}
+.cal-head #calTitle button:after{content:" ▾";font-size:12px}
+.guest-find{display:flex;align-items:center;margin-top:8px;gap:4px}
+.guest-find .gsearch{min-width:0;margin:0;flex:1;height:44px;font-size:16px}
+.guest-find button{min-width:44px;min-height:44px;font-size:14px;color:var(--rose);background:var(--rose-fill);border:0;border-radius:10px}
+.guest-find button:disabled{color:var(--muted);background:var(--shell)}
+#panel-guest .bcat-head,#panel-guest .reply-strip{top:calc(env(safe-area-inset-top,0px) + var(--tabs-height) + 52px)}
+#panel-guest .bcat-head{z-index:2}
+#panel-guest [data-act="g-open"],.cal-day{scroll-margin-top:60px}
+.reading #shortcuts button,.reading .jump-entry,.reading .month-choices button{font-size:17px}
+@media(max-width:380px){#shortcuts{grid-template-columns:44px minmax(0,1fr) minmax(0,1.18fr) 48px;padding-inline:4px}#shortcuts .wi{display:none}}
+@media(min-width:720px){#shortcuts{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr) 96px;gap:12px}#shortcuts button{font-size:15px}}
+@media(max-height:480px){#shortcuts{display:none}.guest-find,.cal-head{position:static}#panel-guest .bcat-head,#panel-guest .reply-strip{top:var(--tabs-height)}}
+@media print{#shortcuts{display:none}.cal-head,.guest-find{position:static}}
 </style>
 </head>
 <body>
@@ -1725,6 +1761,7 @@ input[aria-invalid="true"]{outline:2px solid var(--rose)}
       <button class="tab" role="tab" id="tab-know" aria-controls="panel-know" data-tab="know" type="button">알아둘 것</button>
       <button class="tab" role="tab" id="tab-talk" aria-controls="panel-talk" data-tab="talk" type="button">둘이 정할 것</button>
     </div>
+    <div id="shortcuts" role="group" aria-label="빠른 이동"></div>
   </nav>
 
   <section class="wrap panel" id="panel-home" role="region" aria-label="우리 홈" hidden></section>
@@ -1739,6 +1776,10 @@ input[aria-invalid="true"]{outline:2px solid var(--rose)}
   <div id="endSpace" aria-hidden="true"></div>
 </main>
 
+<dialog id="contentsDlg" aria-labelledby="contentsTitle">
+  <div class="find-top"><h2 id="contentsTitle">목차</h2><button type="button" id="closeContents" aria-label="목차 닫기">×</button></div>
+  <div id="contentsBody"></div>
+</dialog>
 <dialog id="finder" aria-labelledby="findHeading">
   <header>
     <div class="find-top"><h2 id="findHeading">통합 검색</h2><button type="button" id="findClose" aria-label="검색 닫기">×</button></div>
@@ -2306,6 +2347,8 @@ function render(){
   TABS.forEach(function(t){ document.getElementById('panel-'+t).innerHTML = t === ui.tab && !ui.home ? PANEL_HTML[t](list) : ''; });
   document.getElementById('panel-home').innerHTML = ui.home ? homeHTML(list) : '';
   restoreInputs();
+  restoreNotes();
+  shortcutRow();
   if (endSpace && endSpaceTab !== ui.tab) setEndSpace(0);
   document.getElementById('openSettings').disabled = !Store.ready;
   lastSig = JSON.stringify(state);
@@ -2478,6 +2521,9 @@ document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   var act = b.getAttribute('data-act');
+  if(!ui.home && /^(cal-go|b-go|goto-know|goto-price)$/.test(act)){
+    tabScroll[ui.tab]=window.scrollY;
+  }
   if (act === 'home-open') {
     e.stopPropagation(); setHome(true); render();
     /* 홈에서 다른 곳으로 갔다가 돌아오면, 그때 누른 홈 카드로 초점을 되돌려요. */
@@ -2727,7 +2773,7 @@ function calendarHTML(list){
   calEntries(list).forEach(function(e){ if (e.date.slice(0, 7) === m) { (byDay[e.date] = byDay[e.date] || []).push(e); total++; } });
   var sel = ui.calDay && ui.calDay.slice(0, 7) === m ? ui.calDay : '';
   var h = '<div class="cal"><div class="cal-head"><button class="btn" type="button" data-act="cal-move" data-v="-1" aria-label="이전 달">‹</button>' +
-    '<h3 id="calTitle">'+yy+'년 '+mm+'월</h3>' +
+    '<h3 id="calTitle"><button type="button" id="calChoose" aria-haspopup="dialog">'+yy+'년 '+mm+'월</button></h3>' +
     '<button class="btn" type="button" data-act="cal-move" data-v="1" aria-label="다음 달">›</button>' +
     '<button class="btn" type="button" data-act="cal-move" data-v="0" data-fk="cal-today" >오늘</button></div>' +
     '<div class="cal-grid" role="group" aria-labelledby="calTitle">' + WD.map(function(w, i){ return '<span class="cal-wd'+(i === 0 ? ' sun' : '')+'" aria-hidden="true">'+w+'</span>'; }).join('');
@@ -4620,6 +4666,7 @@ function readQuoteSources(fileList, pasted){
   });
 }
 function doQuotePhotoSave(){
+  var invalid=document.querySelector('[data-qph][aria-invalid="true"]');if(invalid){invalid.focus();return;}
   var d = ui.photoDraft; if (!d) return;
   var qid = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), memo = [];
   if (d.items.length) memo.push('사진에서 읽은 추가 비용: '+d.items.map(function(x){ return x.name+(x.amount != null ? ' '+fmtMan(x.amount) : ''); }).join(', '));
@@ -4885,7 +4932,11 @@ function guestHTML(){
     [['list','명단'],['pending','참석 확인'],['gift','축의금']].map(function(x){ return '<button class="mchip" type="button" aria-pressed="'+(ui.guestView === x[0] ? 'true' : 'false')+'" data-act="g-view" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('') + '</div>';
   return sw + (ui.guestView === 'gift' ? giftHTML() : ui.guestView==='pending'?replyHTML():guestListHTML()) + trashHTML('guest', '지운 하객', deletedOf(state.guests, 'name', 'guest'));
 }
-function guestSearchHTML(){ return '<input type="text" class="gsearch" id="gSearch" aria-label="하객 이름이나 메모 찾기" placeholder="하객 이름 또는 메모 검색" value="'+esc(ui.guestQuery)+'" data-fk="g-search">'; }
+function guestMatch(r,q){
+  var norm=function(v){return String(v||'').replace(/\s/g,'').toLowerCase();};
+  return !q || norm(r.name).includes(norm(q)) || norm(r.memo).includes(norm(q));
+}
+function guestSearchHTML(){ return '<div class="guest-find"><input type="text" class="gsearch" id="gSearch" aria-label="하객 이름이나 메모 찾기" placeholder="하객 이름 또는 메모 검색" value="'+esc(ui.guestQuery)+'" data-fk="g-search"><button type="button" id="clearGuest" aria-label="하객 검색 지우기"'+(ui.guestQuery?'':' disabled')+'>지우기</button></div>'; }
 function guestListHTML(){
   var all = guestRows(), st = guestStats(all), gh = guaranteeHeads();
   var rows = all.filter(function(r){ return !r.giftOnly; });
@@ -4909,7 +4960,7 @@ function guestListHTML(){
     '</div>' + guestSearchHTML();
   if(!Store.readOnly)h+='<div class="jumpGuest"><strong>하객 명단</strong><button type="button" class="btn" data-add-jump="gName">+ 하객 추가</button></div>';
   var q = ui.guestQuery.trim();
-  var shown = rows.filter(function(r){ return (ui.guestSide === 'all' || r.side === ui.guestSide) && (!q || r.name.indexOf(q) >= 0 || r.memo.indexOf(q) >= 0); });
+  var shown = rows.filter(function(r){ return (ui.guestSide === 'all' || r.side === ui.guestSide) && guestMatch(r,q); });
   if (!rows.length) h += '<p class="tip" style="margin-top:14px">아래에서 하객을 추가하세요. 카톡이나 메모에 있는 이름을 한꺼번에 붙여 넣을 수도 있어요.</p>';
   else if (!shown.length) h += '<p class="tip" style="margin-top:14px">조건에 맞는 하객이 없어요.</p>';
   ['groom','bride'].forEach(function(side){
@@ -4958,7 +5009,7 @@ function giftHTML(){
     [['all','전체'],['groom','신랑 쪽'],['bride','신부 쪽']].map(function(x){ return '<button class="mchip" type="button" aria-pressed="'+(ui.guestSide === x[0] ? 'true' : 'false')+'" data-act="g-side" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('') +
     '</div>' + guestSearchHTML();
   var q = ui.guestQuery.trim();
-  var shown = all.filter(function(r){ return (ui.guestSide === 'all' || r.side === ui.guestSide) && (!q || r.name.indexOf(q) >= 0); });
+  var shown = all.filter(function(r){ return (ui.guestSide === 'all' || r.side === ui.guestSide) && guestMatch(r,q); });
   if (!all.length) h += '<p class="tip" style="margin-top:14px">명단 화면에서 하객을 넣거나, 아래에서 명단에 없는 사람의 축의금을 바로 추가하세요.</p>';
   if (shown.length) {
     h += '<ul class="blist giftlist">';
@@ -5165,9 +5216,14 @@ document.addEventListener('click', function(e){
   } else if (act === 'cal-move') {
     var cv = Number(b.getAttribute('data-v')), cm = calMonthNow();
     ui.calMonth = cv === 0 ? ymd(today()).slice(0, 7) : ymd(new Date(Number(cm.slice(0, 4)), Number(cm.slice(5, 7)) - 1 + cv, 1)).slice(0, 7);
+    var deep=document.querySelector('.cal').getBoundingClientRect().top<document.querySelector('.tabs').getBoundingClientRect().bottom-2;
+    delete formNotes['cal:addDate'];
     ui.calDay = cv===0 && cm===ui.calMonth?ymd(today()):''; render();
+    if(deep){tapKeep=null;window.scrollTo(0,panelTopScroll());}
+    document.querySelector('[data-act="cal-move"][data-v="'+cv+'"]').focus({preventScroll:true});
   } else if (act === 'cal-day' || act === 'cal-all') {
     var draftEl = document.getElementById('addTitle'); ui.calDraft = draftEl ? draftEl.value : '';
+    delete formNotes['cal:addDate'];
     ui.calDay = act === 'cal-all' || ui.calDay === id ? '' : id; render();
   } else if (act === 'cal-go') {
     /* 달력의 할 일을 누르면 진행 순서 탭으로 가서 그 일을 펼쳐요. */
@@ -5184,11 +5240,15 @@ document.addEventListener('click', function(e){
     if (whoBox2) Array.prototype.forEach.call(whoBox2.querySelectorAll('[data-bl]'), function(x){ var v = keep[x.getAttribute('data-bl')]; if (v) x.value = v; });
   } else if (act === 'bl-add') {
     var lineBox = b.closest('.bl-add'), lineName = lineBox.querySelector('[data-bl="name"]'), lineDate = lineBox.querySelector('[data-bl="date"]'), lineAmt = lineBox.querySelector('[data-bl="amount"]'), lineHeads = lineBox.querySelector('[data-bl="heads"]');
-    var lname = lineName.value.trim(), lamt = lineAmt.value.replace(/[^0-9]/g, ''), lheads = lineHeads ? lineHeads.value.replace(/[^0-9]/g, '') : '';
+    var lname=lineName.value.trim(),lamt=moneyDigits(lineAmt,'만원');
+    if(lamt===null){lineAmt.focus();return;}
+    var lheads=lineHeads?moneyDigits(lineHeads,'명'):'';
+    if(lheads===null){lineHeads.focus();return;}
     if (!lname) { lineName.focus(); return; }
     var lid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), linePatch = {lines:{}};
     linePatch.lines[lid] = {name:lname, date:parseYMD(lineDate.value) ? lineDate.value : '', amount:lamt === '' ? '' : Number(lamt), created:Date.now()};
     if (lineBox.classList.contains('gather')) { linePatch.lines[lid].who = ui.lineWho; linePatch.lines[lid].heads = lheads === '' ? '' : Number(lheads); }
+    lineBox.querySelectorAll('[data-bl]').forEach(function(x){delete formNotes[noteKey(x)];});
     commit(bPatch(kind, id, linePatch));
     var lineAgain = document.querySelector('[data-fk="bl-name-'+id+'"]'); if (lineAgain) lineAgain.focus({preventScroll:true});
   } else if (act === 'bl-del') {
@@ -5241,6 +5301,7 @@ document.addEventListener('click', function(e){
     var nameField = document.getElementById('priceGroupAddName'), groupName = nameField ? nameField.value.trim() : '';
     var newGroupId = 'pg'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
     ui.priceDeleteAsk = null;
+    delete formNotes.newGroup;
     commit(pricePlanPatch([priceGroupFrom(newGroupId, {name:groupName || '새 비교안'})], {activeGroup:newGroupId}));
   } else if (act === 'price-group-select') {
     ui.priceDeleteAsk = null;
@@ -5273,7 +5334,9 @@ document.addEventListener('click', function(e){
     if (customGroup && customName) {
       var cname = customName.value.trim();
       if (!cname) { customName.focus(); return; }
-      var camt = customAmount ? customAmount.value.replace(/[^0-9]/g, '') : '';
+      var camt=customAmount?moneyDigits(customAmount,'만원'):'';
+      if(camt===null){customAmount.focus();return;}
+      [customName,customAmount,customBudget].forEach(function(x){if(x)delete formNotes[noteKey(x)];});
       ui.priceCustomBudget = customBudget ? customBudget.value : 'b26';
       customGroup.custom.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:cname, rawName:cname, budget:ui.priceCustomBudget, amount:camt === '' ? null : Number(camt), created:Date.now()});
       commit(pricePlanPatch([customGroup], {activeGroup:customGroup.id}));
@@ -5417,8 +5480,7 @@ document.addEventListener('input', function(e){
   if (t.matches('textarea[data-memo]')) {
     commit(patchItem(t.getAttribute('data-memo'), t.getAttribute('data-id'), {memo: t.value}), {render:false, delay:700});
   } else if (t.matches('input[data-bl="amount"], input[data-bl="heads"]')) {
-    var lineDigits = t.value.replace(/[^0-9]/g, '');
-    if (lineDigits !== t.value) t.value = lineDigits;
+    moneyDigits(t,t.dataset.bl==='heads'?'명':'만원');
   } else if (t.matches('input[data-bnum]')) {
     var digits=moneyDigits(t,t.dataset.bnum==='heads'?'명':t.dataset.bnum==='unit'?'원':'만원');if(digits===null)return;
     var o = {}; o[t.getAttribute('data-bnum')] = digits === '' ? '' : Number(digits);
@@ -5433,10 +5495,9 @@ document.addEventListener('input', function(e){
     var dg=moneyDigits(t,'만원');if(dg===null)return;
     commit({budget:{total: dg === '' ? '' : Number(dg)}}, {delay:600});
   } else if (t.matches('input[data-price-mine]')) {
-    var mineDigits = t.value.replace(/[^0-9]/g, '');
-    if (mineDigits !== t.value) t.value = mineDigits;
     var mineGroup = priceGroupById(t.getAttribute('data-group')), mineItem = PRICE_ITEM_BY_ID[t.getAttribute('data-price-mine')];
     if (mineGroup && mineItem) {
+      var mineDigits=moneyDigits(t,mineItem.perHead?'원':'만원');if(mineDigits===null)return;
       var mineBag = mineItem.perHead ? mineGroup.units : mineGroup.amounts;
       if (mineDigits === '') delete mineBag[mineItem.id]; else mineBag[mineItem.id] = Number(mineDigits);
       commit(pricePlanPatch([mineGroup]), {delay:600});
@@ -5444,7 +5505,7 @@ document.addEventListener('input', function(e){
   } else if (t.matches('input[data-price-custom-amount], input[data-price-custom-name]')) {
     var isAmount = t.hasAttribute('data-price-custom-amount'), cid = t.getAttribute(isAmount ? 'data-price-custom-amount' : 'data-price-custom-name');
     var editGroup = priceGroupById(t.getAttribute('data-group')), editItem = editGroup && editGroup.custom.filter(function(c){ return c.id === cid; })[0];
-    if (isAmount) { var cd = t.value.replace(/[^0-9]/g, ''); if (cd !== t.value) t.value = cd; if (editItem) editItem.amount = cd === '' ? null : Number(cd); }
+    if (isAmount) { var cd=moneyDigits(t,'만원');if(cd===null)return; if (editItem) editItem.amount = cd === '' ? null : Number(cd); }
     else if (editItem) editItem.rawName = t.value;
     if (editItem) commit(pricePlanPatch([editGroup]), isAmount ? {delay:600} : {render:false, delay:600});
   } else if (t.matches('input[data-price-group-name]')) {
@@ -5471,7 +5532,7 @@ document.addEventListener('input', function(e){
   } else if (t.matches('input[data-qph]')) {
     var phKey = t.getAttribute('data-qph'), phVal = t.value;
     if (!ui.photoDraft) return;
-    if (['heads','unit','hall','extra'].indexOf(phKey) >= 0) { var phD = phVal.replace(/[^0-9]/g, ''); if (phD !== phVal) t.value = phD; phVal = phD === '' ? null : Number(phD); }
+    if (['heads','unit','hall','extra'].indexOf(phKey) >= 0) { var phD=moneyDigits(t,phKey==='heads'?'명':phKey==='unit'?'원':'만원');if(phD===null)return; phVal = phD === '' ? null : Number(phD); }
     ui.photoDraft[phKey] = phVal;
   } else if (t.matches('textarea[data-qmemo]')) {
     var mp = {budget:{quotes:{}}}; mp.budget.quotes[t.getAttribute('data-qmemo')] = {memo: t.value};
@@ -5543,7 +5604,8 @@ function doTaskAdd(){
   var id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   var bk = document.getElementById('addBook'), book = bk && parseYMD(bk.value) ? bk.value : '';
   var p = {custom:{}}; p.custom[id] = {title:title, date:date, book:book, created:Date.now()};
-  ui.calDraft = '';
+  ['addTitle','addDate','addBook'].forEach(function(k){delete formNotes[ui.tab+':'+k];});
+  if(ui.tab==='cal')ui.calDraft='';
   if (ui.tab === 'cal') { ui.calMonth = date.slice(0, 7); ui.calDay = date; }   /* 달력에서 추가하면 그 날이 보이게 */
   commit(p);
 }
@@ -5645,16 +5707,16 @@ function shareSummary(){
     next.forEach(function(i){ L.push('- '+(i.catchup ? '지금' : (i.due.getMonth()+1)+'/'+i.due.getDate())+' '+i.title); });
   }
   var rows = budgetRows().filter(function(r){ return !r.hidden; });
-  var total = num(state.budget && state.budget.total), planSum = 0, expSum = 0, paidSum = 0, dueSum = 0, any = false;
+  var total = num(state.budget && state.budget.total), expSum = 0, paidSum = 0, dueSum = 0, any = false;
   rows.forEach(function(r){
-    if (r.plan != null) { planSum += r.plan; any = true; }
+    if (r.expect != null || r.paid != null) any = true;
     if (r.expect != null) expSum += r.expect;
     if (r.paid != null) paidSum += r.paid;
     dueSum += Math.max((r.expect || 0) - (r.paid || 0), 0);
   });
   if (any || total != null) {
     L.push('');
-    L.push('예산: 예상 총액 '+fmtMan(expSum)+(total != null ? ', 총예산 '+fmtMan(total)+' (남은 돈 '+fmtMan(total - planSum)+')' : ''));
+    L.push('예산: 예상 총액 '+fmtMan(expSum)+(total != null ? ', 총예산 '+fmtMan(total)+' (남은 돈 '+fmtMan(total - expSum)+')' : ''));
     if (paidSum) L.push('낸 돈 '+fmtMan(paidSum)+', 앞으로 낼 돈 '+fmtMan(dueSum));
     var dues = upcomingBalances().slice(0, 3);
     if (dues.length) L.push('다가오는 잔금: '+dues.map(function(x){ return fmtTiny(x.d, t0.getFullYear())+' '+x.r.name+' '+fmtMan(x.r.balance); }).join(', '));
@@ -6520,7 +6582,9 @@ function undoReply(){
 document.addEventListener('click',function(e){
   var b=e.target.closest('button');
   if(!b||b.disabled)return;
-  if(b.id==='homeSize')document.getElementById('readMode').click();
+  if(b.id==='calChoose')showContents();
+  else if(b.id==='clearGuest'){ui.guestQuery='';render();document.getElementById('gSearch').focus({preventScroll:true});}
+  else if(b.id==='homeSize')document.getElementById('readMode').click();
   else if(b.hasAttribute('data-back-home'))document.getElementById('marry-home').click();
   else if(b.dataset.quick)startEntry(b.dataset.quick);
   else if(b.hasAttribute('data-offset-day')){
@@ -6546,6 +6610,152 @@ document.addEventListener('input',function(e){
     entryFeedback.guest='';
   }
 });
+
+
+/* 긴 목록을 읽는 위치에서 화면별 목차와 입력칸으로 이동 */
+var shortcuts=document.getElementById('shortcuts'), contents=document.getElementById('contentsDlg');
+var sectionLinks=[], monthYear, formNotes=Object.create(null);
+function shortcutRow(){
+  var key=ui.home?'home':ui.tab;
+  var names={home:'홈 목차',timeline:'단계 이동',cal:'월 선택',budget:'예산 목차',price:'항목 이동',guest:'하객 메뉴',honey:'여행지',know:'주제 이동',talk:'대화 주제'};
+  var actions={home:'할 일 추가',timeline:'할 일 추가',cal:'일정 추가',budget:'예산 추가',guest:ui.guestView==='gift'?'축의금 추가':'하객 추가',honey:'출발 월',know:'맨 위로',talk:'미작성'};
+  var middle=key==='price'?'<select aria-label="비교 지역 선택" data-bregion="1" data-fk="nav-region" id="navRegion"'+dis()+'>'+document.getElementById('priceRegion').innerHTML+'</select>':
+    '<button type="button" id="navMain">'+(Store.readOnly?'맨 위로':actions[key])+'</button>';
+  var html='<button type="button" id="navHome" aria-label="홈으로">홈</button><button type="button" id="navIndex" aria-haspopup="dialog">'+names[key]+' ▾</button>'+middle+
+    '<button type="button" id="navSearch" aria-label="통합 검색 열기">'+weddingIcon('search')+'검색</button>';
+  if(shortcuts._html!==html){shortcuts.innerHTML=html;shortcuts._html=html;}
+}
+function moveToPart(target){
+  if(!target)return;
+  var node=target.parentElement;
+  while(node && node!==document.body){
+    if(node.tagName==='DETAILS'){
+      node.open=true;
+      if(node.dataset.k)ui.openKnow[node.dataset.k]=true;
+    }
+    node=node.parentElement;
+  }
+  if(target.matches('input,select,textarea')){jumpTo(target);return;}
+  var tabs=document.querySelector('.tabs'),offset=tabs.getBoundingClientRect().height+(parseFloat(getComputedStyle(tabs).top)||0);
+  if(ui.tab==='honey'&&!ui.home)offset+=document.querySelector('.trip-month').offsetHeight;
+  if(ui.tab==='cal'&&!ui.home)offset+=document.querySelector('.cal-head').offsetHeight;
+  var parent=target.closest('.phase,.bcat,.tgroup,.cal-group,.dest,.home-card');
+  var pos=parent && !target.matches('button')?parent:target;
+  if(!target.matches('button,summary,[tabindex]'))target.tabIndex=-1;
+  target.focus({preventScroll:true});
+  window.scrollTo(0,Math.max(0,window.scrollY+pos.getBoundingClientRect().top-offset-6));
+}
+function shortcutMain(){
+  if(Store.readOnly){window.scrollTo(0,panelTopScroll());return;}
+  if(ui.home){startEntry('teamTitle');return;}
+  if(ui.tab==='talk'){
+    var buttons=Array.from(document.querySelectorAll('#panel-talk [data-act="talk-open"]'));
+    var empty=buttons.filter(function(b){return !String(((state.talks||{})[b.dataset.id]||{}).memo||'').trim();});
+    if(!empty.length){showContents();return;}
+    var next=empty.find(function(b){return b.getBoundingClientRect().top>document.querySelector('.tabs').getBoundingClientRect().bottom+10;})||empty[0];
+    var id=next.dataset.id;ui.openTalk[id]=true;render();
+    var button=Array.from(document.querySelectorAll('#panel-talk [data-act="talk-open"]')).find(function(b){return b.dataset.id===id;});
+    jumpTo(button.parentNode.querySelector('textarea'));return;
+  }
+  if(ui.tab==='guest' && ui.guestView==='pending'){ui.guestView='list';render();}
+  var ids={timeline:'addTitle',cal:'addTitle',guest:ui.guestView==='gift'?'gfName':'gName',budget:'bAddName',honey:'tripMonth'};
+  if(ui.tab==='honey'){showMonthGrid(true);return;}
+  var target=document.getElementById(ids[ui.tab]);
+  if(target)moveToPart(target);else window.scrollTo(0,panelTopScroll());
+}
+function openContents(title,html){
+  document.getElementById('contentsTitle').textContent=title;
+  var body=document.getElementById('contentsBody');
+  body.innerHTML=html;
+  if(!contents.open){contents.showModal();contents.scrollTop=0;}
+}
+function showMonthGrid(travel){
+  var wd=parseYMD(state.weddingDate), current=travel?Number(document.getElementById('tripMonth').value):Number(calMonthNow().slice(5,7));
+  var html=travel?'':'<div class="year-row"><button class="btn" type="button" data-year="-1" aria-label="이전 해">‹</button><strong aria-live="polite">'+monthYear+'년</strong><button class="btn" type="button" data-year="1" aria-label="다음 해">›</button></div>';
+  html+='<div class="month-choices">';
+  for(var n=1;n<=12;n++){
+    var active=current===n && (travel||monthYear===Number(calMonthNow().slice(0,4)));
+    html+='<button type="button" data-pick-month="'+n+'" aria-pressed="'+active+'">'+n+'월</button>';
+  }
+  html+='</div>';
+  if(!travel && wd)html+='<button type="button" class="jump-entry" id="goWedding">예식일로 이동 · '+esc(state.weddingDate)+'</button>';
+  openContents(travel?'신혼여행 출발 월':'달력 이동',html);
+}
+function showContents(){
+  var key=ui.home?'home':ui.tab;
+  if(key==='cal'){monthYear=Number(calMonthNow().slice(0,4));showMonthGrid(false);return;}
+  var panel=document.getElementById('panel-'+key);
+  var targets={home:'.home-card h3',timeline:'.phase-head h3,.add h3',budget:'.glance-title,.plan-review>summary h3,.qtitle,.bcat-head h3,.badd h3',price:'#price-builder-title,summary h3,summary h4',guest:'.bcat-head h3',honey:'.dest h4',know:'summary h3',talk:'.tgroup h3'};
+  sectionLinks=[];
+  function add(title,action){sectionLinks.push({title:title,action:action});}
+  add('맨 위로',function(){window.scrollTo(0,panelTopScroll());});
+  if(key==='guest'){
+    [['list','하객 명단'],['pending','참석 미정'],['gift','축의금 장부']].forEach(function(a){
+      add(a[1],function(){ui.guestView=a[0];render();window.scrollTo(0,panelTopScroll());});
+    });
+    add('이름·메모 찾기',function(){jumpTo(document.getElementById('gSearch'));});
+    if(!Store.readOnly)add('여러 명 한 번에 추가',function(){ui.guestView='list';render();moveToPart(document.getElementById('gBulk'));});
+  }
+  if(key==='timeline'&&panel.querySelector('.today-mark'))add('오늘 위치',function(){jumpToMark(panel.querySelector('.today-mark'));});
+  if(key==='budget'&&!Store.readOnly)add('식장 견적 추가',function(){moveToPart(document.getElementById('qName'));});
+  Array.from(panel.querySelectorAll(targets[key])).forEach(function(el){
+    var title=el.cloneNode(true);
+    title.querySelectorAll('button,svg,small').forEach(function(n){n.remove();});
+    var label=title.textContent.trim();
+    if(!label)return;
+    add(label,function(){moveToPart(el.closest('summary')||el);});
+  });
+  openContents(key==='home'?'준비 현황':document.getElementById('tab-'+key).textContent.trim(),sectionLinks.map(function(x,i){
+    return '<button class="jump-entry" type="button" data-section="'+i+'"><span>'+esc(x.title)+'</span>'+weddingIcon('arrow')+'</button>';
+  }).join(''));
+}
+function jumpToMark(mark){mark.tabIndex=-1;jumpTo(mark);}
+shortcuts.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.id==='navHome')document.getElementById('marry-home').click();
+  if(b.id==='navMain')shortcutMain();
+  if(b.id==='navSearch')openFinder();
+  if(b.id==='navIndex')showContents();
+});
+contents.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.year){
+    monthYear=Math.min(9998,Math.max(1001,monthYear+Number(b.dataset.year)));
+    showMonthGrid(false);contents.querySelector('[data-year="'+b.dataset.year+'"]').focus({preventScroll:true});return;
+  }
+  contents.close();
+  if(b.dataset.section!=null){sectionLinks[Number(b.dataset.section)].action();return;}
+  if(!b.dataset.pickMonth && b.id!=='goWedding')return;
+  if(ui.tab==='honey'){changeTripMonth(document.getElementById('tripMonth'),Number(b.dataset.pickMonth));return;}
+  if(ui.tab!=='cal')return;
+  var wedding=b.id==='goWedding';
+  ui.calMonth=wedding?state.weddingDate.slice(0,7):monthYear+'-'+('0'+b.dataset.pickMonth).slice(-2);
+  ui.calDay=wedding?state.weddingDate:'';
+  delete formNotes['cal:addDate'];
+  render();window.scrollTo(0,panelTopScroll());
+});
+/* 같은 입력칸을 쓰는 일정과 할 일, 비교안별 임시 입력을 구분합니다. */
+function noteKey(t){
+  if(t.hasAttribute('data-bl'))return 'line:'+t.dataset.fk;
+  if(['addTitle','addBook','addDate'].includes(t.id))return ui.tab+':'+t.id;
+  if(['priceCustomName','priceCustomAmount','priceCustomBudget'].includes(t.id)){
+    var add=document.querySelector('#priceCustomAddForm [data-group]');if(add)return 'plan:'+add.dataset.group+':'+t.id;
+  }
+  if(t.id==='priceGroupAddName')return 'newGroup';
+  return '';
+}
+var tempSelector='[data-bl],#addTitle,#addBook,#addDate,#priceCustomName,#priceCustomAmount,#priceCustomBudget,#priceGroupAddName';
+function rememberField(e){
+  if(!e.target.matches || !e.target.matches(tempSelector))return;
+  var key=noteKey(e.target);if(key)formNotes[key]=e.target.value;
+}
+document.addEventListener('input',rememberField);
+document.addEventListener('change',rememberField);
+function restoreNotes(){
+  document.querySelectorAll(tempSelector).forEach(function(t){
+    var key=noteKey(t);if(key&&Object.prototype.hasOwnProperty.call(formNotes,key))t.value=formNotes[key];
+  });
+}
 
 
 render();

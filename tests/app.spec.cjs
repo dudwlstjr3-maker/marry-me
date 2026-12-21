@@ -1842,3 +1842,70 @@ test('trip month remains below the tabs while reading and changes in place acros
  await expect(picker).toHaveValue('7');
  expect(errors).toEqual([]);
 });
+
+test('calendar bar follows long lists, month chooser and task drafts are independent',async({page})=>{
+ const seed=structuredClone(SEED);
+ for(let i=0;i<20;i++)seed.custom['appt'+i]={title:'준비 '+i,date:'2026-10-15'};
+ const {app,errors}=await openApp(page,seed);
+ await app.locator('#navMain').click();
+ await app.locator('#addTitle').fill('방문 준비');
+ await app.locator('#addDate').fill('2026-12-01');
+ await app.locator('#tab-cal').click();
+ await expect(app.locator('#addTitle')).toHaveValue('');
+ await app.locator('#navMain').click();
+ await app.locator('#addTitle').fill('일정 초안');
+ await app.locator('#addDate').fill('2026-10-20');
+ await expect.poll(()=>app.locator('.cal-head').evaluate(e=>Math.abs(e.getBoundingClientRect().top-document.querySelector('.tabs').getBoundingClientRect().bottom))).toBeLessThan(2);
+ await app.locator('#tab-timeline').click();
+ await expect(app.locator('#addTitle')).toHaveValue('방문 준비');
+ await expect(app.locator('#addDate')).toHaveValue('2026-12-01');
+ await app.locator('#tab-cal').click();
+ await expect(app.locator('#addDate')).toHaveValue('2026-10-20');
+ await app.locator('#calChoose').click();
+ await app.locator('[data-year="1"]').click();
+ await app.locator('[data-pick-month="2"]').click();
+ await expect(app.locator('#calTitle')).toHaveText('2027년 2월');
+ await expect(app.locator('#addTitle')).toHaveValue('일정 초안');
+ await app.locator('#navIndex').click();
+ await app.locator('#goWedding').click();
+ await expect(app.locator('#addDate')).toHaveValue('2027-05-08');
+ expect(errors).toEqual([]);
+});
+
+test('navigation from a long guest list, a region change and a direct section jump',async({page})=>{
+ const seed=structuredClone(SEED);
+ for(let i=0;i<25;i++)seed.guests['test'+i]={name:'하객 '+i,side:'bride',group:'친구',count:1};
+ const {app,errors}=await openApp(page,seed);
+ await app.locator('#tab-guest').click();
+ await app.locator('#navMain').click();
+ await expect(app.locator('#gName')).toBeFocused();
+ await expect.poll(()=>app.locator('.guest-find').evaluate(e=>Math.abs(e.getBoundingClientRect().top-document.querySelector('.tabs').getBoundingClientRect().bottom))).toBeLessThan(2);
+ await app.locator('#gSearch').fill('김 하늘');
+ await expect(app.locator('.gitem')).toHaveCount(1);
+ await app.locator('#clearGuest').click();
+ await expect(app.locator('.gitem')).toHaveCount(27);
+ await app.locator('#tab-price').click();
+ await app.locator('#navRegion').selectOption('부산');
+ await expect(app.locator('#priceRegion')).toHaveValue('부산');
+ await app.locator('#tab-budget').click();
+ await app.locator('#navIndex').click();
+ await app.locator('#contentsBody button').filter({hasText:'식장 견적 추가'}).click();
+ await expect(app.locator('#qName')).toBeFocused();
+ await app.locator('#navSearch').click();
+ await expect(app.locator('#findInput')).toBeFocused();
+ expect(errors).toEqual([]);
+});
+
+test('index works in each tab and keeps sections accessible on mobile',async({page})=>{
+ const {app,errors}=await openApp(page);
+ for(const t of tabs){
+  await app.locator('#tab-'+t).click();
+  await app.locator('#navIndex').click();
+  const list=app.locator('#contentsDlg');
+  await expect(list).toBeVisible();
+  expect(await list.locator('button').count(),t).toBeGreaterThan(2);
+  expect(await list.evaluate(el=>el.scrollWidth<=el.clientWidth+1),t).toBe(true);
+  await app.locator('#closeContents').click();
+ }
+ expect(errors).toEqual([]);
+});
