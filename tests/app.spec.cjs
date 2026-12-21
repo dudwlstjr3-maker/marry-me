@@ -1090,8 +1090,13 @@ test('the pressed control stays where it was when a tick redraws the page or a s
  const head='#panel-price details[data-k="k14"] > summary';
  await app.locator('#panel-price details[data-k="px-thanks"] > summary').click();
  await app.locator('[data-act="price-toggle"][data-id="x-song"]').evaluate(e=>e.scrollIntoView({block:'end'}));
- const headTop=await topOf(head),y0=await app.locator('body').evaluate(()=>scrollY);
- if(headTop>60&&headTop<page.viewportSize().height-60){   // the header is on screen: tap it where it is
+ const headTop=await topOf(head);
+ // Only tap in place if the title is exposed below the actual sticky bar.
+ const exposed=await app.locator(head).evaluate(el=>{
+   const r=el.getBoundingClientRect(),bar=document.querySelector('.tabs').getBoundingClientRect();
+   return r.top>=bar.bottom && r.bottom<=innerHeight && el.contains(document.elementFromPoint(r.left+40,r.top+r.height/2));
+ });
+ if(exposed){
   const box=await app.locator(head).boundingBox();await page.mouse.click(box.x+40,box.y+box.height/2);
   await app.locator('body').evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   expect(Math.abs(await topOf(head)-headTop)).toBeLessThanOrEqual(1);

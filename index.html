@@ -1729,6 +1729,8 @@ input[aria-invalid="true"]{outline:2px solid var(--rose)}
 @media(min-width:720px){#shortcuts{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr) 96px;gap:12px}#shortcuts button{font-size:15px}}
 @media(max-height:480px){#shortcuts{display:none}.guest-find,.cal-head{position:static}#panel-guest .bcat-head,#panel-guest .reply-strip{top:var(--tabs-height)}}
 @media print{#shortcuts{display:none}.cal-head,.guest-find{position:static}}
+#panel-price details>summary{scroll-margin-top:8px}
+#panel-price :is(button,input,select):focus-visible{scroll-margin-block:12px}
 </style>
 </head>
 <body>
@@ -5480,6 +5482,8 @@ document.addEventListener('input', function(e){
   if (t.matches('textarea[data-memo]')) {
     commit(patchItem(t.getAttribute('data-memo'), t.getAttribute('data-id'), {memo: t.value}), {render:false, delay:700});
   } else if (t.matches('input[data-bl="amount"], input[data-bl="heads"]')) {
+    /* 숫자 사이에 잘못 입력된 영문 키는 지우고 소수점·부호·지수 표기는 검증합니다. */
+    if(!e.isComposing && /^[0-9]+(?:[a-df-z]+[0-9]+)+$/i.test(t.value))t.value=t.value.replace(/[a-df-z]/gi,'');
     moneyDigits(t,t.dataset.bl==='heads'?'명':'만원');
   } else if (t.matches('input[data-bnum]')) {
     var digits=moneyDigits(t,t.dataset.bnum==='heads'?'명':t.dataset.bnum==='unit'?'원':'만원');if(digits===null)return;
