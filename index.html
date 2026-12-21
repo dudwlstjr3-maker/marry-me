@@ -1680,6 +1680,19 @@ input[aria-invalid="true"]{outline:2px solid var(--rose)}
 .reading .fast-start button,.reading .reply-list small,.reading .reply-list b,.reading .reply-list .btn,.reading .entry-state,.reading .reply-strip,.reading .date-picks button{font-size:18px}
 @media(max-width:640px){.reading .fast-start{grid-template-columns:repeat(2,minmax(0,1fr))}.reading .fast-start button{flex-direction:row}}
 
+
+/* 여행지를 읽는 동안에도 월을 바꿀 수 있게 메뉴 바로 아래에 둡니다. */
+.trip-month{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--tabs-height));z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--surface);border-bottom:1px solid var(--panel-edge);box-shadow:0 3px 10px var(--shadow);border-radius:0 0 12px 12px;padding:2px 4px}
+.trip-month .mhead{font:600 16px/1.35 var(--sans);color:var(--ink);margin:0 0 0 8px;letter-spacing:-.025em}
+.trip-pick{display:flex;align-items:center;flex:none;gap:2px}
+.trip-pick button,.trip-pick select{height:44px;min-width:44px;color:var(--rose);border:0;border-radius:10px;font-weight:700;background:var(--surface);cursor:pointer}
+.trip-pick button{padding:0;display:grid;place-items:center}
+.trip-pick button:hover,.trip-pick button:focus-visible,.trip-pick select{background:var(--rose-fill)}
+.trip-pick select{width:76px;padding:0 6px;font-size:16px;text-align:center}
+.trip-pick .wi{width:18px;height:18px}
+#tripPrev .wi{transform:rotate(180deg)}
+#tripStart{height:0;margin-top:16px}
+.reading .trip-month .mhead,.reading .trip-pick select{font-size:18px}
 </style>
 </head>
 <body>
@@ -4775,6 +4788,35 @@ function budgetItemHTML(r){
   return h + '</li>';
 }
 
+
+function tripMonthBar(m){
+  var options='';
+  for(var n=1;n<=12;n++)options+='<option value="'+n+'"'+(n===m?' selected':'')+'>'+n+'월</option>';
+  return '<div id="tripStart"></div><div class="trip-month">'+
+    '<h3 class="mhead" aria-live="polite"><span class="sr">'+m+'월 </span>추천 여행지</h3>'+
+    '<div class="trip-pick" role="group" aria-label="여행 월 변경">'+
+    '<button id="tripPrev" type="button" aria-label="이전 달" data-trip="'+(m===1?12:m-1)+'">'+weddingIcon('arrow')+'</button>'+
+    '<select id="tripMonth" data-fk="trip-month" aria-label="여행 월 선택">'+options+'</select>'+
+    '<button id="tripNext" type="button" aria-label="다음 달" data-trip="'+(m===12?1:m+1)+'">'+weddingIcon('arrow')+'</button></div></div>';
+}
+function changeTripMonth(control,value){
+  if(!HONEY[value] || ui.tab!=='honey' || ui.home)return;
+  var id=control.id;
+  ui.honeyMonth=value;
+  lsSet('wd-honey',String(value));
+  render();
+  var tabs=document.querySelector('.tabs'), start=document.getElementById('tripStart');
+  var offset=tabs.getBoundingClientRect().height+(parseFloat(getComputedStyle(tabs).top)||0);
+  window.scrollTo(0,Math.round(window.scrollY+start.getBoundingClientRect().top-offset));
+  document.getElementById(id).focus({preventScroll:true});
+}
+document.addEventListener('click',function(e){
+  var button=e.target.closest('[data-trip]');
+  if(button)changeTripMonth(button,Number(button.dataset.trip));
+});
+document.addEventListener('change',function(e){
+  if(e.target.id==='tripMonth')changeTripMonth(e.target,Number(e.target.value));
+});
 function honeyHTML(){
   var wd = parseYMD(state.weddingDate);
   var wm = wd ? wd.getMonth() + 1 : 0;
@@ -4786,7 +4828,7 @@ function honeyHTML(){
   }
   h += '</div>';
   var d = HONEY[m];
-  h += '<h3 class="mhead">'+m+'월에 떠나기 좋은 곳</h3><ul class="dests">';
+  h += tripMonthBar(m)+'<ul class="dests">';
   d.go.forEach(function(x){
     var t = DEST[x[0]];
     h += '<li class="dest"><h4>'+esc(t.n)+'</h4>' +

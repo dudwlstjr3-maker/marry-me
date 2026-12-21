@@ -1812,3 +1812,33 @@ test('warn before adding another guest of the same name and side, preserve inten
  await expect(app.locator('#gName')).toBeFocused();
  expect(errors).toEqual([]);
 });
+
+test('trip month remains below the tabs while reading and changes in place across year boundaries',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#tab-honey').click();
+ await app.locator('[data-act="month"][data-m="12"]').click();
+ const picker=app.locator('#tripMonth');
+ await expect(picker).toHaveValue('12');
+ await app.locator('#tripStart').evaluate(el=>{
+   const w=el.ownerDocument.defaultView;
+   w.scrollTo(0,w.scrollY+el.getBoundingClientRect().top+150);
+ });
+ const pinned=()=>app.locator('.trip-month').evaluate(el=>{
+   const box=el.getBoundingClientRect(),tabs=el.ownerDocument.querySelector('.tabs').getBoundingClientRect();
+   return Math.abs(box.top-tabs.bottom)<2 && box.height<=54 && box.right<=innerWidth;
+ });
+ await expect.poll(pinned).toBe(true);
+ await app.locator('#tripNext').click();
+ await expect(picker).toHaveValue('1');
+ await expect(app.locator('[data-m="1"][data-act="month"]')).toHaveAttribute('aria-pressed','true');
+ await expect.poll(pinned).toBe(true);
+ await app.locator('#tripPrev').click();
+ await expect(picker).toHaveValue('12');
+ await picker.selectOption('7');
+ await expect(app.locator('#panel-honey .mhead')).toContainText('7월');
+ await expect(app.locator('.dests .dest').first()).toBeInViewport();
+ await app.locator('#tab-cal').click();
+ await app.locator('#tab-honey').click();
+ await expect(picker).toHaveValue('7');
+ expect(errors).toEqual([]);
+});
