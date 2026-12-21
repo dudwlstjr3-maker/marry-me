@@ -1631,3 +1631,126 @@ test('joint task board assigns built-in and custom tasks, with a device-only fil
  expect(await app.locator('body').evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect(errors).toEqual([]);
 });
+
+test('home prioritizes today and undo restores partial progress',async({page})=>{
+ const seed=structuredClone(SEED);
+ seed.tasks.t04={date:'2026-10-06'};
+ seed.tasks.ts04a={done:true};
+ const {app,errors}=await openApp(page,seed);
+ await app.locator('#marry-home').click();
+ const first=app.locator('.team-list [data-finish]').first();
+ await expect(first).toHaveAttribute('data-finish','t04');
+ await first.click();
+ await expect(app.locator('[data-finish="t04"]')).toHaveCount(0);
+ await app.locator('#undoLast').click();
+ await expect(first).toHaveAttribute('data-finish','t04');
+ await expect.poll(async()=> (await stored(app)).tasks.ts04b?.done).toBe(false);
+ expect((await stored(app)).tasks.ts04a.done).toBe(true);
+ expect(errors).toEqual([]);
+});
+
+test('finder opens the right guest and supports reading mode and keyboard selection',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#findOpen').click();
+ await app.locator('#readMode').click();
+ await expect(app.locator('html')).toHaveClass(/reading/);
+ await app.locator('#findInput').fill('이 수 진');
+ await app.locator('#findInput').press('Enter');
+ await expect(app.locator('[data-act="g-open"][data-id="g2"]')).toHaveAttribute('aria-expanded','true');
+ await app.locator('#gSearch').press('Control+k');
+ await app.locator('#findInput').fill('정산');
+ await app.locator('#findInput').press('Enter');
+ await expect(app.locator('#studio-bill-adult')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('explicit currency units, invalid input and unsaved quote survive navigation',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#tab-budget').click();
+ await app.locator('#bTotal').fill('30,000,000원');
+ await expect(app.locator('#bTotal')).toHaveValue('3000');
+ await app.locator('#bTotal').fill('1.5');
+ await expect(app.locator('#bTotal')).toHaveAttribute('aria-invalid','true');
+ await expect.poll(async()=> (await stored(app)).budget.total).toBe(3000);
+ await app.locator('#qName').fill('테스트 홀');
+ await app.locator('#qHeads').fill('200명');
+ await app.locator('#qUnit').fill('65,000원');
+ await app.locator('#qHall').fill('3,000,000원');
+ await app.locator('#tab-cal').click();
+ await app.locator('#addTitle').fill('계약 일정');
+ await app.locator('[data-act="cal-move"][data-v="1"]').click();
+ await expect(app.locator('#addTitle')).toHaveValue('계약 일정');
+ await app.locator('#tab-budget').click();
+ await expect(app.locator('#quotePreview')).toContainText('16,000,000원');
+ await app.locator('[data-act="q-add"]').click();
+ await expect(app.locator('#qName')).toHaveValue('');
+ await expect(app.locator('[data-act="q-open"]')).toContainText('테스트 홀');
+ expect(errors).toEqual([]);
+});
+
+test('guest side follows filter and oversized batches are never silently cut',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#tab-guest').click();
+ await app.locator('[data-act="g-side"][data-v="bride"]').click();
+ await app.locator('[data-add-jump="gName"]').click();
+ await expect(app.locator('#gSide')).toHaveValue('bride');
+ await app.locator('#gName').fill('테스트하객');
+ await app.locator('#tab-cal').click();
+ await app.locator('#tab-guest').click();
+ await expect(app.locator('#gName')).toHaveValue('테스트하객');
+ await app.locator('[data-act="g-add"]').click();
+ await expect(app.locator('.gitem')).toHaveCount(2);
+ await app.locator('.gbulk summary').click();
+ await app.locator('#gBulk').fill(Array(301).fill('이름').join('\n'));
+ await app.locator('[data-act="g-bulk"]').click();
+ await expect(app.locator('#bulkWarning')).toContainText('301명');
+ await expect(app.locator('.gitem')).toHaveCount(2);
+ expect(errors).toEqual([]);
+});
+
+test('studio keeps run and settlement drafts while switching tools',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('#marry-home').click();
+ await app.locator('.tool-link[data-studio="run"]').click();
+ await app.locator('[data-cue="new"]').click();
+ await app.locator('#studio-title').fill('식순 확인');
+ await app.locator('#studio [data-studio="bill"]').click();
+ await app.locator('#studio-bill-adult').fill('180');
+ await app.locator('#studio [data-studio="run"]').click();
+ await expect(app.locator('#studio-title')).toHaveValue('식순 확인');
+ await app.locator('#studio-close').click();
+ await app.locator('.tool-link[data-studio="bill"]').click();
+ await expect(app.locator('#studio-bill-adult')).toHaveValue('180');
+ expect(errors).toEqual([]);
+});
+
+test('storage failure leaves a backup action available',async({page})=>{
+ const {app,errors}=await openApp(page);
+ await app.locator('body').evaluate(()=>{Storage.prototype.setItem=function(){throw new Error('quota');};});
+ await app.locator('#tab-budget').click();
+ await app.locator('#bTotal').fill('2800');
+ await expect(app.locator('#saveRescue')).toBeVisible();
+ await app.locator('#openShare').click();
+ await expect(app.locator('#backupSave')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('desktop opens the single offline file with no local server',async({page})=>{
+ await page.setViewportSize({width:1366,height:900});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://**/*',r=>r.abort());
+ await page.goto(require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href);
+ await expect(page.locator('#panel-home')).toBeVisible();
+ await page.locator('#findOpen').click();
+ await page.locator('#findInput').fill('하객 명단');
+ await page.locator('#findInput').press('Enter');
+ await expect(page.locator('#gName')).toBeVisible();
+ await page.locator('#gName').fill('저장 확인');
+ await page.locator('[data-act="g-add"]').click();
+ await expect.poll(async()=>Object.values(JSON.parse(await page.evaluate(()=>localStorage.getItem('wedding-plan-v1'))||'{}').guests||{}).length).toBe(1);
+ await page.reload();
+ await expect(page.locator('.gitem')).toContainText('저장 확인');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});
