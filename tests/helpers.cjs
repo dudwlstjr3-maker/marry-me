@@ -6,6 +6,8 @@ async function openApp(page, seed = SEED) {
   page.on('console', m => {if(m.type()==='error') errors.push(m.text());});
   // Offline tests isolate app behavior from Google Fonts availability.
   await page.route('https://fonts.googleapis.com/**', r => r.fulfill({status:200,contentType:'text/css',body:''}));
+  // Keep map tests offline and independent of the public tile server.
+  await page.route('https://tile.openstreetmap.org/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'}));
   await page.addInitScript(seed => { localStorage.clear(); if(seed) localStorage.setItem('wedding-plan-v1',JSON.stringify(seed)); }, seed);
   await page.clock.setFixedTime(new Date('2026-10-06T03:00:00Z'));
   await page.goto('/tests/sandbox.html');
